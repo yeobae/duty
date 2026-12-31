@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="같은 근무">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>같은 근무 찾기</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14131c);--ink:light-dark(#17151f,#f3f1fa);--soft:light-dark(#5c5869,#b0abc2);--line:light-dark(#dcd9e4,#383549);--field:light-dark(#f5f4f8,#201e2c);
+--D:#ffd23f;--Di:#2b2100;--E:#ff7a50;--Ei:#2e0c00;--N:#3a2f9e;--Ni:#fff;--O:light-dark(#e3e1ea,#3a374a);--Oi:light-dark(#2a2735,#f3f1fa);--X:light-dark(#fff,#14131c);--Xi:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#17151f;--soft:#5c5869;--line:#dcd9e4;--field:#f5f4f8;--O:#e3e1ea;--Oi:#2a2735;--X:#fff}}
+#hint{max-width:1240px;margin:auto;padding:14px 16px;background:var(--D);color:var(--Di)}#hint p{margin:0 0 8px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+header,main>section,.two{max-width:1240px;margin:auto;padding:24px max(4vw,16px)}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;font-weight:900;margin:0}
+h2{font-size:24px;line-height:1.2;font-weight:800;margin:0 0 6px}
+p{margin:0}.soft{color:var(--soft);font-size:15px}
+button,select,input,.file{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 14px}
+button,.file,select{cursor:pointer}
+:focus-visible,.file:focus-within{outline:3px solid var(--E);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.file{background:var(--ink);color:var(--bg);font-weight:800;display:inline-flex;align-items:center;position:relative}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.find{position:relative;flex:1 1 260px}.find input{width:100%;font-size:18px;font-weight:600;min-height:52px}
+#opts{position:absolute;z-index:5;inset:56px 0 auto;max-height:300px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0003}
+#opts button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#opts button:hover,#opts .on{background:var(--field)}
+#msg{margin-top:12px;font-weight:600}#msg:empty{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-content:start}
+.cal span{text-align:center;font-size:14px;color:var(--soft)}
+.cal button{padding:6px 2px;min-height:64px;border:0;display:grid;place-items:center;line-height:1.15;font-size:14px}
+.cal b{font-size:19px;font-weight:900}.cal [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.D{background:var(--D);color:var(--Di)}.E{background:var(--E);color:var(--Ei)}.N{background:var(--N);color:var(--Ni)}.OFF{background:var(--O);color:var(--Oi)}.X{background:var(--X);color:var(--Xi);box-shadow:inset 0 0 0 1px var(--line)}
+#panel{border-radius:12px;padding:20px;min-height:380px}
+#panel .nav{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:18px}
+#panel button{background:none;color:inherit;border-color:currentColor}
+.big{font-size:clamp(76px,12vw,128px);line-height:1;font-weight:900;margin:10px 0 4px}.big.long{font-size:clamp(38px,6vw,60px)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:14px}
+.names button{text-align:start;font-weight:800;font-size:18px;line-height:1.25}.names small{display:block;font-weight:400;font-size:14px}
+.list{border-top:2px solid var(--ink);margin-top:14px}
+.list>div{display:grid;grid-template-columns:78px 58px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.tag{border-radius:6px;text-align:center;font-weight:800;padding:3px 4px;font-size:15px}
+.fix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:640px;margin-top:14px}.fix.one{grid-template-columns:minmax(0,1fr)}.fix label{font-weight:600;font-size:15px}.fix select,.fix input{display:block;width:100%;margin-top:4px;font-size:16px}@media(max-width:680px){.fix{gap:8px}.fix select{padding-inline:8px}}#fixd{margin-top:12px;font-weight:600}#fixd:empty{display:none}
+.codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:14px}
+.codes label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#review{max-width:760px;margin:auto;padding:24px 16px 0}#review h2{margin-top:28px}#rmsg{margin-top:10px;font-weight:600}
+.ym{display:flex;gap:16px;margin-top:14px}.ym input{width:96px}
+#ymbox{border-radius:8px;margin-top:14px}#ymbox .ym{margin:0}#ymbox.need{background:var(--D);color:var(--Di);padding:10px}#rym{margin-top:8px;font-weight:600}#rym:empty{display:none}
+.rv{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;margin-top:12px}
+.rv label{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rv canvas{max-width:120px;justify-self:center;border-radius:3px}.rv input{width:100%;font-weight:700}.rv small{color:var(--soft)}
+.nm .big2{display:block;max-width:100%;margin:4px auto 8px}.nm p{font-size:14px;margin:4px 8px 6px}
+.rv .need{background:var(--D);color:var(--Di)}.rv .need small{color:inherit}
+.bar{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:10px;background:var(--bg);padding:12px 0;margin-top:20px;border-top:1px solid var(--line)}#rok{background:var(--ink);color:var(--bg);font-weight:800}
+[hidden]{display:none!important}
+@media(max-width:680px){.two{grid-template-columns:minmax(0,1fr)}#panel{min-height:0}.cal button{min-height:54px}}
+</style></head><body>
+<div id="hint" hidden><p><b>아이콘으로 설치하기</b><br>공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 근무표는 설치한 앱에서 올려야 합니다. 여기서 올린 내용은 설치한 앱으로 옮겨지지 않습니다.</p><button id="hintx">닫기</button></div>
+<section id="review" hidden><h1>읽은 내용 확인</h1><p id="rmsg" role="status"></p>
+ <div id="ymbox"><div class="ym"><label><input id="ry" type="number" inputmode="numeric"> 년</label><label><input id="rm" type="number" inputmode="numeric"> 월</label></div><p id="rym" role="status"></p></div>
+ <h2>근무 글자</h2><p class="soft">여기서 고치면 같은 모양의 칸이 모두 바뀝니다.</p><div id="rs" class="rv"></div>
+ <h2>이름</h2><p class="soft">이름을 누르면 사진이 커집니다. 비워 두면 그 줄은 빠집니다. 확인한 이름은 기억해서 다음 달에 자동으로 씁니다.</p><div id="rn" class="rv"></div>
+ <div class="bar"><button id="rno">취소</button><button id="rok">이대로 저장</button></div></section>
+<div id="app">
+<header>
+ <div class="top"><h1>같은 근무 찾기</h1><label class="file">근무표 올리기<input id="file" type="file" accept="image/*,.xlsx,.xls,.xlsm,.csv" aria-label="근무표 파일 올리기"></label></div>
+ <div class="row">
+  <div class="find"><input id="q" type="search" autocomplete="off" placeholder="이름 검색" aria-label="이름 검색" role="combobox" aria-expanded="false" aria-controls="opts"><div id="opts" hidden></div></div>
+  <select id="sheet" aria-label="시트 선택" hidden></select><button id="clear" hidden>저장된 근무표 지우기</button>
+ </div>
+ <p id="info" class="soft" style="margin-top:10px"></p><p id="msg" role="status"></p>
+</header>
+<main>
+ <div class="two"><div id="cal" class="cal"></div><div id="panel" aria-live="polite"></div></div>
+ <section><h2 id="lh"></h2><div id="list" class="list"></div></section>
+ <section><h2>잘못 읽은 곳 고치기</h2><p class="soft">날짜와 이름을 고르고 맞는 근무로 바꾸세요. 그 사람의 그날 근무만 바뀝니다.</p>
+ <div class="fix"><label>날짜<select id="fixday"></select></label><label>이름<select id="fixwho"></select></label><label>근무<select id="fixc"></select></label></div>
+ <div class="fix one"><label>이름 글자가 틀렸다면 여기서 수정<input id="fixn" autocomplete="off"></label></div><p id="fixd" role="status"></p></section>
+ <section><h2>표기 분류</h2><p class="soft">근무표에 적힌 글자를 어떤 근무로 볼지 정하는 곳입니다. 바꾸면 그 글자가 적힌 모든 사람, 모든 날짜에 적용되고 다음 달에도 유지됩니다. 예를 들어 교육을 D로 바꾸면 교육인 사람도 D 근무자와 함께 나옵니다. 기타로 두면 같은 글자끼리만 묶입니다. 평소에는 바꿀 필요가 없습니다.</p><div id="codes" class="codes"></div></section>
+ <section><p class="soft">사진과 근무표는 이 폰 안에서만 읽고 저장하며, 어디로도 보내지 않습니다.</p></section>
+</main></div>
+<script>
+/* ---------- 근무표 해석 ---------- */
+const WD='일월화수목금토', BLANK='(빈칸)';
+const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
+const codeOf=s=>{const c=clean(s).replace(/\s/g,'').toUpperCase();return/휴직/.test(c)?'휴직':c||BLANK};
+function classify(c){
+ if(/^(D|DAY|데이|주|주간)\d*$/.test(c))return'D';
+ if(/^(E|EVE|EVENING|이브|이브닝|저녁|석|석간)\d*$/.test(c))return'E';
+ if(/^(N|NIGHT|나이트|야|야간)\d*$/.test(c))return'N';
+ if(/^(O|OF|OFF|오프|휴|휴무|비|비번|휴일|\/|연|연차|휴가|월차|AL|년차)$/.test(c))return'OFF';
+ return'X'}
+// 셀: {t:글자, d:{y,m,d}|null, c:병합된 칸의 나머지 부분인지}
+function gridOf(ws){
+ if(!ws['!ref'])return[];
+ const R=XLSX.utils.decode_range(ws['!ref']),g=[];
+ const rows=Math.min(R.e.r,1500),cols=Math.min(R.e.c,300);
+ for(let r=0;r<=rows;r++){g.push([]);for(let c=0;c<=cols;c++){
+  const x=ws[XLSX.utils.encode_cell({r,c})];let d=null;
+  if(x&&x.t==='n'&&x.v>30000&&x.v<70000){const p=XLSX.SSF.parse_date_code(x.v);if(p)d={y:p.y,m:p.m,d:p.d}}
+  else if(x&&x.t==='n'&&x.v>=1&&x.v<=31&&x.v%1===0)d={d:x.v};
+  g[r].push({t:x&&x.t!=='e'?clean(x.w??x.v):'',d,c:false})}}
+ for(const m of ws['!merges']||[])for(let r=m.s.r;r<=Math.min(m.e.r,rows);r++)for(let c=m.s.c;c<=Math.min(m.e.c,cols);c++)
+  if(r!==m.s.r||c!==m.s.c){const a=g[m.s.r]?.[m.s.c];if(a)g[r][c]={...a,c:true}}
+ return g}
+function dayOf(x){
+ if(!x||x.c)return null;if(x.d)return x.d;let m;
+ if(m=x.t.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))return{y:+m[1],m:+m[2],d:+m[3]};
+ if(m=x.t.match(/^(\d{1,2})(?:[/.-]|월 ?)(\d{1,2})(?!\d)/))return{m:+m[1],d:+m[2]};
+ if(m=x.t.match(/^(\d{1,2}) ?일?(?: ?\(?[일월화수목금토]\)?)?$/))return{d:+m[1]};
+ return null}
+function run(row){let best=[],cur=[];
+ row.forEach((x,c)=>{const v=dayOf(x);if(!v||v.d<1||v.d>31)return;const p=cur[cur.length-1];
+  if(p&&(v.d===p.d+1||(v.d===1&&p.d>=28)))cur.push({...v,c});else cur=[{...v,c}];
+  if(cur.length>best.length&&cur.length<=31)best=cur.slice()});
+ return best}
+const NAME=/^(?:일|일자|날짜|구분)?[\\/]?(이름|성명|성함|직원명|근무자|name)(?:[\\/]?(?:일|일자|날짜))?$/i,TEAM=/(직급|직책|직위|부서|팀|소속|파트|조$)/;
+const SUM=/^(합계|총계|소계|계|총원|인원|인원수|근무인원|비고|데이|이브닝?|나이트|오프|주간|야간|total|sum|day|evening|night|off|d|e|n|o)( ?(계|합계|인원|수))?$/i;
+function parse(g,hint){
+ let hr=-1,days=[];
+ g.forEach((row,r)=>{const x=run(row);if(x.length>days.length){days=x;hr=r}});
+ if(days.length<7)return null;
+ const near=[hr,hr+1,hr-1,hr+2,hr-2].filter(r=>g[r]),dc=new Set(days.map(d=>d.c));
+ // 이름 열
+ const width=g[hr].length;let nc=-1;const tc=[];
+ for(const r of near)for(let c=0;c<width;c++)if(!dc.has(c)){const t=g[r][c]?.t.replace(/\s/g,'')||'';
+  if(nc<0&&NAME.test(t))nc=c;if(TEAM.test(t)&&t.length<8&&!tc.includes(c))tc.push(c)}
+ if(nc<0){let top=0;for(let c=0;c<width;c++)if(!dc.has(c)){const s=new Set;let k=0;
+   for(let r=hr+1;r<g.length;r++){const x=g[r][c];if(!x||x.c||!x.t||s.has(x.t)||SUM.test(x.t))continue;s.add(x.t);k+=/^[가-힣]{2,4}[A-Z]?$/.test(x.t.replace(/\s/g,''))?3:/^[\d.,]+$/.test(x.t)?0:1}
+   if(k>top){top=k;nc=c}}}
+ if(nc<0)return null;
+ const people=[];
+ for(let r=hr+1;r<g.length;r++){const n=g[r][nc];if(!n||n.c||!n.t||SUM.test(n.t)||NAME.test(n.t.replace(/\s/g,''))||/^[\d.,]+$/.test(n.t))continue;
+  if(run(g[r]).length>=7)continue;
+  const codes=days.map(d=>codeOf(g[r][d.c]?.t));
+  if(codes.filter(c=>c!==BLANK&&c.length<=6).length<Math.max(1,days.length*.1))continue;
+  people.push({name:n.t,team:[...new Set(tc.filter(c=>c!==nc).map(c=>g[r][c]?.t).filter(Boolean))].join(' '),codes})}
+ if(!people.length)return null;
+ // 연월과 요일
+ let y=days[0].y,m=days[0].m;
+ for(const t of [...g.slice(0,hr+1).flat().filter(x=>!x.c).map(x=>x.t),...hint]){
+  let k=t.match(/(20\d\d)\s*[년.\-_/ ]\s*(\d{1,2})(?!\d)/);if(k&&+k[2]>=1&&+k[2]<=12){y??=+k[1];m??=+k[2]}
+  k=t.match(/(?:^|\D)(\d{1,2})\s*월/);if(k&&+k[1]>=1&&+k[1]<=12)m??=+k[1]}
+ const wr=near.find(r=>days.filter(d=>/^\(?[일월화수목금토]\)?(요일)?$/.test(g[r][d.c]?.t||'')).length>days.length*.6);
+ const wraps=days.some((d,i)=>i&&d.d===1);
+ const out=days.map(d=>{let w='';const own=g[hr][d.c].t.match(/\d\s*일?\s*\(?([일월화수목금토])\)?$/);
+  if(wr!=null)w=g[wr][d.c].t.replace(/[()]/g,'')[0]||'';
+  else if(d.y)w=WD[new Date(d.y,d.m-1,d.d).getDay()];
+  else if(own&&/[(\s]|일./.test(g[hr][d.c].t))w=own[1];
+  else if(y&&m&&!wraps)w=WD[new Date(y,m-1,d.d).getDay()];
+  return{d:d.d,w}});
+ return{days:out,people,y:y||null,m:m||null,wraps,score:days.length*people.length*(.1+new Set(people.map(p=>p.name.replace(/\s/g,'')).filter(n=>/^[가-힣]{2,5}[A-Z]?$/.test(n))).size/people.length)}}
+function parseSheet(ws,hint){const g=gridOf(ws);if(!g.length)return null;
+ const a=parse(g,hint),b=parse(g[0].map((_,c)=>g.map(r=>r[c])),hint);
+ return !a?b:!b?a:b.score>a.score?b:a}
+</script>
+<script>
+/* ---------- 사진 해석 ----------
+   표의 선으로 칸을 나누고, 칸 속 글자를 모양별로 묶는다. Claude는 이름과 '모양의 뜻'만 읽는다. */
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);return[c,x]};
+const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+function segs(flag){const o=[];let s=-1;for(let i=0;i<=flag.length;i++){if(flag[i]){if(s<0)s=i}else if(s>=0){o.push([s,i-1]);s=-1}}return o}
+function cut(cv){const W=cv.width,H=cv.height,px=cv.getContext('2d').getImageData(0,0,W,H).data,L=new Uint8Array(W*H);
+ for(let i=0;i<L.length;i++)L[i]=px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114;
+ const dark=(x,y)=>L[y*W+x]<150;
+ const hf=[];for(let y=0;y<H;y++){let b=0,c=0,g=0;for(let x=0;x<W;x++){if(dark(x,y)){c+=1+g;g=0;if(c>b)b=c}else if(++g>2){c=0;g=0}}hf.push(b>W*.5)}
+ const hl=segs(hf);if(hl.length<6)return null;
+ const gaps=hl.slice(1).map((l,i)=>[hl[i][1]+1,l[0]-1]).filter(g=>g[1]-g[0]>7);if(gaps.length<5)return null;
+ const mh=median(gaps.map(g=>g[1]-g[0])),rows=gaps.filter(g=>Math.abs(g[1]-g[0]-mh)<=mh*.35);if(rows.length<4)return null;
+ const vf=[];for(let x=0;x<W;x++){let k=0,n=0;for(const[a,b]of rows)for(let y=a;y<=b;y++){n++;if(dark(x,y))k++}vf.push(k>n*.6)}
+ const vl=segs(vf),cg=vl.slice(1).map((l,i)=>[vl[i][1]+1,l[0]-1]).filter(g=>g[1]-g[0]>5);if(cg.length<28)return null;
+ const mw=median(cg.map(g=>g[1]-g[0]));let best=[],cur=[];
+ for(const g of cg){if(Math.abs(g[1]-g[0]-mw)<=Math.max(2,mw*.12))cur.push(g);else cur=[];if(cur.length>best.length)best=cur.slice()}
+ if(best.length<28||best.length>36)return null;
+ const left=vl[0][0],x0=best[0][0];if(x0-left<20)return null;
+ // 칸 → 글자 모양
+ const shapes=[],cells=[];
+ const glyph=(xa,xb,ya,yb,nx=12,ny=12)=>{const n={},I=1;xa+=I;xb-=I;ya+=I;yb-=I;
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=(y*W+x)*4,k=(px[i]>>4)*256+(px[i+1]>>4)*16+(px[i+2]>>4);n[k]=(n[k]||0)+1}
+  const k=+Object.entries(n).sort((a,b)=>b[1]-a[1])[0][0],B=[(k>>8)*16+8,(k>>4&15)*16+8,(k&15)*16+8];
+  const w=xb-xa+1,h=yb-ya+1,M=new Float32Array(w*h);let l=w,r=-1,t=h,b=-1,sum=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+ya)*W+x+xa)*4,v=Math.max(Math.abs(px[i]-B[0]),Math.abs(px[i+1]-B[1]),Math.abs(px[i+2]-B[2])),m=Math.max(0,Math.min(1,(v-50)/110));M[y*w+x]=m}
+  // 가장자리에 번진 테두리 선 지우기
+  const wipe=(n,m,at)=>{const e=n>>2,on=i=>{let k=0;for(let j=0;j<m;j++)k+=M[at(i,j)]>.2;return k>m*.75},z=i=>{for(let j=0;j<m;j++)M[at(i,j)]=0};
+   for(let i=e;i>=0;i--)if(on(i)){for(let q=0;q<=i+1;q++)z(q);break}for(let i=n-1-e;i<n;i++)if(on(i)){for(let q=i-1;q<n;q++)z(q);break}};
+  wipe(h,w,(i,j)=>i*w+j);wipe(w,h,(i,j)=>j*w+i);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(M[y*w+x]>.35){sum++;if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y}
+  if(sum<6||r-l<2&&b-t<4)return null;
+  const gw=r-l+1,gh=b-t+1,F=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=0,c=0;for(let q=0;q<3;q++)for(let p=0;p<3;p++){a+=M[(t+Math.min(gh-1,((j+(q+.5)/3)/ny*gh)|0))*w+l+Math.min(gw-1,((i+(p+.5)/3)/nx*gw)|0)];c++}F.push(a/c)}
+  const bx=Math.max(0,l-4),by=Math.max(0,t-3);return{F,gw,gh,l,box:[xa+bx,ya+by,Math.min(w,r+5)-bx,Math.min(h,b+4)-by]}};
+ const add=(g,big)=>{if(!g)return 0;
+  if(!big)for(const s of shapes)if(!s.big&&Math.abs(s.gw-g.gw)<=Math.max(1.5,s.gw*.12)&&Math.abs(s.gh-g.gh)<=Math.max(1.5,s.gh*.12)){let d=0,top=0;for(let i=0;i<144;i++)d+=Math.abs(s.F[i]-g.F[i]);for(let j=0;j<11;j++)for(let i=0;i<11;i++){const q=j*12+i;top=Math.max(top,Math.abs(s.F[q]+s.F[q+1]+s.F[q+12]+s.F[q+13]-g.F[q]-g.F[q+1]-g.F[q+12]-g.F[q+13])/4)}if(d/144<.1&&top<.42){s.n++;return s.id}}
+  shapes.push({...g,id:shapes.length+1,big,n:1});return shapes.length};
+ for(const[ya,yb]of rows){const line=[];let i=0;
+  while(i<best.length){let j=i;while(j+1<best.length){let k=0;const a=best[j][1]+1,b=best[j+1][0]-1;for(let y=ya;y<=yb;y++){let q=255;for(let x=a;x<=b;x++)q=Math.min(q,L[y*W+x]);k+=q<Math.min(L[y*W+a-3],L[y*W+b+3])-30}if(k>(yb-ya+1)*.5)break;j++}
+   const id=add(glyph(best[i][0],best[j][1],ya,yb),j>i);for(;i<=j;i++)line.push(id)}
+  cells.push(line)}
+ return{rows,cols:best,left,x0,shapes,cells,glyph,lefts:cg.filter(c=>c[1]<x0&&c[1]-c[0]>12),top:hl[0][0]}}
+const int=(v,a,b)=>Number.isInteger(+v)&&+v>=a&&+v<=b?+v:null;
+function finish(y,m,nums,people,warn){y=int(y,2000,2100);m=int(m,1,12);const wraps=nums.some((d,i)=>i&&d===1);
+ return{y,m,wraps,warn,score:1,days:nums.map(d=>({d,w:y&&m&&!wraps?WD[new Date(y,m-1,d).getDay()]:''})),people}}
+/* ---------- 폰 안의 글자 인식 ---------- */
+let ocrN=0;const ocrWait={};
+window.ocrDone=(id,r)=>{ocrWait[id]?.(r);delete ocrWait[id]};
+const ocrPhone=c=>new Promise((ok,no)=>{if(!window.Phone)return no(Error('글자 인식 기능을 쓸 수 없습니다.'));const id=++ocrN;ocrWait[id]=r=>r?ok(r):no(Error('글자 인식에 실패했습니다. 다시 올려 주세요.'));Phone.ocr(id,c.toDataURL('image/png').split(',')[1])});
+// 브라우저 안에서 도는 글자 인식기. 처음 쓸 때 한 번 불러온다
+let engine=null,mode='';const here=new URL('.',location.href).href;
+const failed=()=>Error('글자 인식 기능을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 올려 주세요.');
+function getEngine(){return engine||=(async()=>{
+ if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='tesseract.min.js';e.onload=ok;e.onerror=()=>{e.remove();no(failed())};document.head.append(e)});
+ return Tesseract.createWorker('kor',1,{workerPath:here+'worker.min.js',corePath:here+'tesseract-core-simd-lstm.wasm.js',langPath:here.slice(0,-1),workerBlobURL:false,cacheMethod:'none',errorHandler:()=>{}})})().catch(()=>{engine=null;mode='';throw failed()})}
+async function recog(c,psm,list=''){const w=await getEngine();if(mode!==psm+list){await w.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:list,user_defined_dpi:'300'});mode=psm+list}
+ return(await w.recognize(c,{},{text:true,blocks:true})).data}
+const ocr=async c=>((await recog(c,'6')).blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({t:l.text.trim(),x:l.bbox.x0,y:l.bbox.y0,w:l.bbox.x1-l.bbox.x0,h:l.bbox.y1-l.bbox.y0}));
+// 조각을 하나씩 한 줄로 읽는다
+async function readBoxes(cv,boxes,H=48,inset=0,list=''){const out=[];
+ for(const[bx,by,bw,bh]of boxes){const w=bw-2*inset,h=bh-2*inset,k=Math.min(H/h,1400/w),[c,x]=mk(Math.round(w*k)+40,Math.round(h*k)+30);x.imageSmoothingQuality='high';x.drawImage(cv,bx+inset,by+inset,w,h,20,15,w*k,h*k);
+  out.push((await recog(c,'7',list)).text.trim())}
+ return out}
+/* 비슷한 한글 구분: 응/웅, 은/온/운처럼 작은 글씨에서 헷갈리는 글자 */
+const CHO=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'],JUNG=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'],JONG=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+const LIKE=[['ㅇㅁ','ㅈㅊ','ㅎㅇ'],['ㅡㅜㅗ','ㅜㅠ','ㅗㅛ','ㅏㅑ','ㅓㅕ','ㅐㅔ','ㅖㅔ','ㅣㅢ'],['ㄴㅇ','ㅁㅇ','ㄴㄹ']];
+const SUR=new Set('김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용');
+const GIVEN=new Set('가강건겸경계고관광교구국권규균근금기길나남내년노다단달담대덕도동두라란래려련령로록루류률름리린림마만명모목무문미민바방배백범별병보복봄봉부비빈빛사산상새샘서석선설섭성세소솔송수숙순슬승시식신실아안양언여연열영예오옥온완요용우욱운웅원월위유윤율은을의이인일임자장재전정제조종주준중지진찬창채천철청초춘충치태택평하학한해향헌혁현형혜호홍화환회효후훈휘휴희흥');
+function similar(ch){const n=ch.charCodeAt(0)-0xAC00;if(n<0||n>11171)return[];const v=[n/588|0,(n%588)/28|0,n%28],T=[CHO,JUNG,JONG],o=[];
+ for(const k of[1,2,0]){const x=T[k][v[k]];if(x)for(const y of new Set(LIKE[k].filter(g=>g.includes(x)).join('')))if(y!==x){const w=v.slice();w[k]=T[k].indexOf(y);o.push(String.fromCharCode(0xAC00+w[0]*588+w[1]*28+w[2]))}}
+ return o}
+// 이름에 안 쓰는 글자인데 비슷하면서 흔한 글자가 하나뿐이면 그것으로
+function likely(s){if(!/^[가-힣]{2,3}$/.test(s))return s;return[...s].map((c,i)=>{const S=i?GIVEN:SUR;if(S.has(c))return c;const a=similar(c).filter(x=>S.has(x)),n=c.charCodeAt(0)-0xAC00,v=a.filter(x=>{const m=x.charCodeAt(0)-0xAC00;return(m/588|0)===(n/588|0)&&m%28===n%28});return v.length===1?v[0]:!v.length&&a.length===1?a[0]:c}).join('')}
+const odd=s=>/^[가-힣]{2,3}$/.test(s)&&[...s].some((c,i)=>!(i?GIVEN:SUR).has(c));
+// 크기와 선명도를 바꿔 세 번 읽고 다수결
+const nameOnly=s=>s.replace(/[\s\d.,|\\/\-_()]/g,'');
+async function readNames(cv,boxes){const R=[];const usual=[...new Set([...SUR,...GIVEN])].join('');for(const[h,l]of[[48,''],[64,''],[48,usual]])R.push((await readBoxes(cv,boxes,h,2,l)).map(nameOnly));
+ return boxes.map((_,i)=>{const v=R.map(r=>r[i]).filter(s=>KN.test(s)),n=s=>v.filter(x=>x===s).length,all=[...new Set(v)].sort((a,b)=>n(b)-n(a));
+  if(!all.length)return{t:R[0][i],raw:'',sure:false};const t=likely(all[0]);return{t,raw:all[0],sure:all.length===1&&t===all[0]&&!odd(t)}})}
+/* 기억: 확인받은 이름과 글자 모양 */
+const LK='shiftmate-learn';
+const pack=F=>F.map(v=>Math.round(v*9)).join(''),unpack=s=>[...s].map(v=>v/9);
+const learned=()=>{try{const l=JSON.parse(localStorage.getItem(LK));if(l?.names&&l.shapes)return l}catch{}return{names:[],shapes:[]}};
+function apart(a,b,nx){let d=0,top=0;const n=a.length;for(let i=0;i<n;i++)d+=Math.abs(a[i]-b[i]);
+ for(let i=0;i+nx+1<n;i++)if(i%nx<nx-1)top=Math.max(top,Math.abs(a[i]+a[i+1]+a[i+nx]+a[i+nx+1]-b[i]-b[i+1]-b[i+nx]-b[i+nx+1])/4);
+ return d/n+top*.15}
+// 기본 근무 글자: 여러 글꼴로 그려서 견본을 만든다
+let base=null;
+function samples(){if(base)return base;base=[];
+ for(const f of['sans-serif','serif','monospace','sans-serif-condensed'])for(const w of[400,700])for(const t of['D','E','N','OFF','O','Off','DAY','EVE']){
+  const[c,x]=mk(160,60);x.font=`${w} 40px ${f}`;x.fillStyle='#000';x.fillText(t,10,45);const g=box(c);if(g)base.push({t:t.toUpperCase(),F:g.F,r:g.gw/g.gh})}
+ for(const[t,r,F]of BUILTIN)base.push({t,r,F:unpack(F)});return base}
+function box(c){const W=c.width,H=c.height,p=c.getContext('2d').getImageData(0,0,W,H).data,M=(x,y)=>1-p[(y*W+x)*4]/255;let l=W,r=-1,t=H,b=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(M(x,y)>.35){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ if(r<0)return null;const gw=r-l+1,gh=b-t+1,F=[];for(let j=0;j<12;j++)for(let i=0;i<12;i++){let a=0;for(let q=0;q<3;q++)for(let k=0;k<3;k++)a+=M(l+((i+(k+.5)/3)/12*gw|0),t+((j+(q+.5)/3)/12*gh|0));F.push(a/9)}
+ return{F,gw,gh}}
+function nearest(g,list,nx){let b=null,o=9;for(const s of list){if(Math.abs(Math.log(s.r/(g.gw/g.gh)))>.3)continue;const d=apart(s.F,g.F,nx);if(!b||d<b.d){if(b&&b.t!==s.t)o=b.d;b={t:s.t,d}}else if(s.t!==b.t&&d<o)o=d}return b&&{...b,gap:o-b.d}}
+const jamo=s=>[...s.normalize('NFD')];
+function edit(a,b){a=jamo(a);b=jamo(b);let p=b.map((_,i)=>i+1);p.unshift(0);a.forEach((x,i)=>{const q=[i+1];b.forEach((y,j)=>q.push(Math.min(q[j]+1,p[j+1]+1,p[j]+(x!==y))));p=q});return p[b.length]}
+const KN=/^[가-힣]{2,5}[A-Z]?$/;
+function rotated(cv,deg){const a=deg*Math.PI/180,[c,x]=mk(cv.width,cv.height);x.translate(cv.width/2,cv.height/2);x.rotate(a);x.drawImage(cv,-cv.width/2,-cv.height/2);return c}
+function tilt(cv){ // 가로선이 가장 또렷해지는 각도
+ const k=Math.min(1,900/cv.width),[c,x]=mk(Math.round(cv.width*k),Math.round(cv.height*k));x.drawImage(cv,0,0,c.width,c.height);
+ const W=c.width,H=c.height,p=x.getImageData(0,0,W,H).data,pts=[];for(let y=0;y<H;y++)for(let X=0;X<W;X+=2)if(p[(y*W+X)*4+1]<130)pts.push(X,y);
+ let best=0,top=-1;for(let d=-8;d<=8;d+=.1){const t=Math.tan(d*Math.PI/180),h=new Uint32Array(H*2);for(let i=0;i<pts.length;i+=2)h[Math.round(pts[i+1]-pts[i]*t+H/2)]++;let s=0;for(const v of h)s+=v*v;if(s>top){top=s;best=d}}
+ return best}
+async function readPhoto(f,say){say('사진에서 표를 찾는 중입니다…');await new Promise(r=>setTimeout(r,30));
+ let im;try{im=await createImageBitmap(f)}catch{throw Error('사진을 열 수 없습니다. JPG나 PNG 사진을 올려 주세요.')}
+ const k=Math.min(1,3200/Math.max(im.width,im.height)),mkc=()=>{const[c,x]=mk(Math.round(im.width*k),Math.round(im.height*k));x.drawImage(im,0,0,c.width,c.height);return c};
+ let cv=mkc(),g=cut(cv);
+ if(!g){const t=tilt(cv);if(Math.abs(t)>.05){cv=rotated(cv,-t);g=cut(cv)}}
+ if(!g||g.shapes.length>600)throw Error('표의 칸을 찾지 못했습니다. 표 전체가 나오게 화면을 캡처한 사진을 올려 주세요. 비스듬히 찍은 사진은 읽기 어렵습니다.');
+ say('글자를 읽는 중입니다…');
+ const mem=learned(),L=mem.shapes.map(s=>({...s,F:unpack(s.F)})),B=samples();
+ for(const s of g.shapes){const a=nearest(s,L,12),b=nearest(s,B,12);
+  if(a&&a.d<.13&&a.gap>.02)s.t=a.t;else if(!s.big&&b&&(b.d<.24&&b.gap>.04||b.d<.4&&b.gap>.1))s.t=b.t}
+ // 이름 열 고르기
+ let names=null,read=null,col=null,score=-1;
+ for(const c of g.lefts.slice(-4)){const q=await readNames(cv,g.rows.map(r=>[c[0],r[0],c[1]-c[0]+1,r[1]-r[0]+1])),n=q.filter(s=>KN.test(s.t)).length;if(n>score){score=n;read=q;names=q.map(s=>s.t);col=c}}
+ if(!col)throw Error('이름 칸을 찾지 못했습니다. 이름이 보이게 표 전체를 캡처해 주세요.');
+ // 사람 줄: 근무 글자가 많거나, 휴직처럼 길게 합쳐진 줄
+ const std=g.cells.map(l=>l.filter(i=>i&&g.shapes[i-1].t).length),first=std.findIndex(n=>n>=g.cols.length*.4);
+ if(first<0)throw Error('근무 글자(D, E, N, OFF)를 찾지 못했습니다. 더 선명한 사진을 올려 주세요.');
+ const isP=g.cells.map((l,i)=>i>=first&&!SUM.test(names[i])&&(std[i]>=g.cols.length*.4||l.some(v=>v&&g.shapes[v-1].big&&l.filter(q=>q===v).length>=g.cols.length*.4)||(KN.test(names[i])&&l.some(v=>v&&!g.shapes[v-1].t&&/./.test(names[i])))));
+ // 견본에 없는 글자는 글자 인식으로
+ const used=new Map();g.cells.forEach((l,i)=>isP[i]&&l.forEach(v=>v&&used.set(v,(used.get(v)||0)+1)));
+ const odd=[...used.keys()].map(v=>g.shapes[v-1]).filter(s=>!s.t),txt=odd.length?await readBoxes(cv,odd.map(s=>s.box)):[];
+ for(const[i,s]of odd.entries())if(!s.big&&!/[가-힣A-Za-z]/.test(txt[i])){const n=nearest(s,B,12),t=(await readBoxes(cv,[s.box],48,0,'DENOF'))[0];txt[i]=n&&n.t===t?t:''}
+ odd.forEach((s,i)=>{const t=codeOf(txt[i]);s.t=t===BLANK?'':t.slice(0,12);s.odd=true});
+ const groups=[],by={};for(const[v,n]of used){const s=g.shapes[v-1],key=s.t||'#'+v;(by[key]||(groups.push(by[key]={t:s.t,box:s.box,n:0,ids:[],odd:s.odd}),by[key]));by[key].n+=n;by[key].ids.push(v)}
+ groups.sort((a,b)=>!!a.t-!!b.t||!!b.odd-!!a.odd||b.n-a.n);
+ // 이름과 기억 맞추기. 비슷한 이름의 새 직원을 기존 직원으로 바꾸지 않도록 한 이름은 한 줄만 가져간다
+ const N=mem.names.map((s,e)=>({...s,e,F:unpack(s.F)})),known=[...new Set(N.map(n=>n.t))],people=[];
+ g.rows.forEach((r,i)=>{if(!isP[i])return;const q=g.glyph(col[0],col[1],r[0],r[1],36,12);if(q)q.F=unpack(pack(q.F));const ok=KN.test(names[i]);
+  people.push({name:ok?names[i]:'',read:ok?names[i]:'',raw:ok?read[i].raw:'',sure:ok&&read[i].sure,guess:ok&&!read[i].sure,note:'',q,cells:g.cells[i],box:[col[0],r[0],col[1]-col[0]+1,r[1]-r[0]+1]})});
+ const taken=new Set,give=(p,t)=>{p.name=t;p.known=true;taken.add(t)};
+ // 1) 글자 모양이 완전히 같은 경우만 그대로 쓴다 (한 획 다른 이름은 0.03 이상 차이 난다)
+ const pairs=[];for(const p of people)if(p.q)for(const n of N)if(Math.abs(n.r-p.q.gw/p.q.gh)<.4){const d=apart(n.F,p.q.F,36);if(d<SAME)pairs.push([d,p,n])}
+ const usedE=new Set;pairs.sort((x,y)=>x[0]-y[0]||y[2].e-x[2].e);
+ for(const[,p,n]of pairs){if(p.known||usedE.has(n.e))continue;usedE.add(n.e);p.memF=pack(n.F);p.exact=true;give(p,n.t);p.guess=false;
+  if(!n.c&&p.sure&&p.read!==n.t){p.guess=true;p.note=`저번에 저장한 이름입니다. 이번에는 ‘${p.read}’(으)로 읽혔습니다.`}}
+ // 2) 읽은 이름이 기억에 있으면 그대로
+ for(const p of people)if(!p.known&&p.name&&known.includes(p.name)&&!taken.has(p.name)){give(p,p.name);p.guess=false}
+ // 3) 이 사진에 아직 안 나온 기존 직원과 비슷하면 추정하고 확인을 받는다
+ for(const p of people)if(!p.known&&p.q){const free=N.filter(n=>!taken.has(n.t)),b=nearest(p.q,free,36);if(!b||b.d>.4)continue;
+  if(p.read?edit(b.t,p.read)<=2:b.gap>.015){give(p,b.t);p.guess=true;p.note=`기억한 이름으로 추정했습니다. 새로 온 분이면 고쳐 주세요.${p.read?` (읽은 글자: ${p.read})`:''}`}}
+ // 4) 나머지는 새 이름
+ if(known.length)for(const p of people)if(!p.known){p.guess=true;p.note='처음 보는 이름입니다.'}
+ // 같은 사진 안에서 모양이 똑같은 글자끼리 읽은 결과를 대조한다
+ const syl=[];people.forEach((p,i)=>{if(!p.q||!p.name)return;const n=p.name.length,w=p.q.gw/n,L=p.box[0]+1+p.q.l;for(let k=0;k<n;k++){const s=g.glyph(Math.round(L+k*w)-1,Math.round(L+(k+1)*w),p.box[1],p.box[1]+p.box[3]-1);if(s)syl.push({i,k,s,c:p.name[k],fix:!p.known,w:p.exact&&!p.guess?5:p.guess?1:2})}});
+ const fixes=[];for(const a of syl){if(!a.fix)continue;const same=syl.filter(b=>Math.abs(a.s.gw-b.s.gw)<=1&&Math.abs(a.s.gh-b.s.gh)<=1&&apart(a.s.F,b.s.F,12)<.02);if(!same.some(b=>b.c!==a.c))continue;
+  const n={};for(const b of same)n[b.c]=(n[b.c]||0)+b.w;const o=Object.entries(n).sort((x,y)=>y[1]-x[1]);fixes.push([a,o[0][1]>o[1][1]?o[0][0]:a.c])}
+ for(const[a,c]of fixes){const p=people[a.i];p.name=p.name.slice(0,a.k)+c+p.name.slice(a.k+1);p.guess=true}
+ for(const p of people){if(!p.known&&p.raw&&p.raw!==p.name)p.note=`${p.note} ‘${p.raw}’(으)로 읽혔지만 비슷한 글자로 바꿨습니다.`.trim();
+  if(p.name&&people.some(o=>o!==p&&o.name===p.name)&&!p.exact){p.guess=true;p.note='다른 줄과 이름이 같게 읽혔습니다. 확인해 주세요.'}}
+ const last=lastDay(g,isP),when=await readMonth(cv,g,first,last);
+ return{cv,g,groups,people,last,...when}}
+// 사람 줄에서 글자가 있는 마지막 날짜 칸
+function lastDay(g,isP){let n=0;g.cells.forEach((l,i)=>{if(isP[i])l.forEach((v,j)=>{if(v&&j>=n)n=j+1})});return n}
+const daysIn=(y,m)=>new Date(y,m,0).getDate();
+// 제목은 '1월'을 '11월'로 읽기도 하므로 마지막 날짜, 1일의 요일, 오늘 날짜와 맞춰 본다
+async function readMonth(cv,g,first,last,now=new Date()){
+ const W=cv.width,H=Math.max(40,g.rows[0][0]),reads=[];
+ for(const[z,f]of[[2,'none'],[1.3,'none'],[3,'grayscale(1)']]){const k=Math.min(z,3000/W),[c,x]=mk(Math.round(W*k),Math.round(H*k));x.filter=f;x.drawImage(cv,0,0,W,H,0,0,c.width,c.height);
+  const t=(await ocr(c)).sort((a,b)=>a.y-b.y>a.h/2?1:b.y-a.y>a.h/2?-1:a.x-b.x).map(e=>e.t).join(' ');
+  let y=null,m=null,q=t.match(/(20\s?\d\s?\d)\s*[년.\-/]?\s*(\d{1,2})(?!\d)/);if(q){y=int(q[1].replace(/\s/g,''),2000,2100);m=int(q[2],1,12)}else{q=t.match(/20\s?\d\s?\d/);if(q)y=int(q[0].replace(/\s/g,''),2000,2100)}
+  if(!m){q=t.match(/(\d{1,2})\s*월/);if(q)m=int(q[1],1,12)}
+  reads.push({y,m})}
+ // 1일의 요일: 요일 글자와 빨간 날의 7일 주기로 투표
+ const head=g.rows.map((_,i)=>i).filter(i=>i<first),vote=Array(7).fill(0),ids=[...new Set(head.flatMap(i=>g.cells[i]))].filter(v=>v&&!g.shapes[v-1].big);
+ if(ids.length&&ids.length<200){const t=await readBoxes(cv,ids.map(v=>g.shapes[v-1].box)),by={};ids.forEach((v,i)=>{const s=t[i].replace(/[^가-힣]/g,'').replace('요일','');if(s.length===1&&WD.includes(s))by[v]=WD.indexOf(s)});
+  for(const i of head)g.cells[i].forEach((v,j)=>{if(v in by)vote[((by[v]-j)%7+7)%7]++})}
+ let dow=null;const top=Math.max(...vote),sum=vote.reduce((a,b)=>a+b,0);if(top>=5&&top>sum*.6)dow=vote.indexOf(top);
+ if(dow===null&&head.length){const ctx=cv.getContext('2d'),red=g.cols.slice(0,31).map(c=>head.some(i=>{const r=g.rows[i],w=c[1]-c[0]-1,h=r[1]-r[0]-1,p=ctx.getImageData(c[0]+1,r[0]+1,w,h).data;let k=0;for(let q=0;q<p.length;q+=4)if(p[q]-p[q+1]>90&&p[q]-p[q+2]>90)k++;return k>w*h*.02}));
+  const sc=vote.map((_,p)=>{let a=0,b=0,c=0,d=0;red.forEach((r,j)=>{const w=(p+j)%7;if(w===0){b++;a+=r}else if(w<6){d++;c+=r}});return a/b-c/d}),o=[...sc].sort((a,b)=>b-a);if(o[0]>.7&&o[0]-o[1]>.08)dow=sc.indexOf(o[0])}
+ const Y=now.getFullYear(),years=[...new Set([...reads.map(r=>r.y).filter(Boolean),Y,Y+1])],C=[];
+ for(const y of years)for(let m=1;m<=12;m++){const n=daysIn(y,m);if(last<=31&&last>n)continue;let s=last===n?3:0;
+  if(dow!==null)s+=new Date(y,m-1,1).getDay()===dow?4:-4;
+  for(const r of reads){if(r.y===y)s+=1.5;if(r.m===m)s+=2;else if(r.m&&(String(r.m).includes(m)||String(m).includes(r.m)))s+=.5}
+  const far=Math.abs((y-Y)*12+m-1-now.getMonth());s+=far<=1?1.5:far===2?.7:0;C.push([s,y,m])}
+ C.sort((a,b)=>b[0]-a[0]);const[s0,y,m]=C[0],clear=s0-C[1][0]>=1&&reads.filter(r=>r.m===m).length>=2;
+ return{y,m,dow,monthSure:clear}}
+function build(R,y,m){const t={};for(const g of R.groups)for(const v of g.ids)t[v]=codeOf(g.t);
+ const n=Math.min(R.g.cols.length,daysIn(y,m)),nums=Array.from({length:n},(_,i)=>i+1);
+ const people=R.people.filter(p=>p.name).map(p=>({name:p.name,team:'',f:p.q?pack(p.q.F):'',codes:p.cells.slice(0,n).map(v=>v?t[v]:BLANK)}));
+ try{const L=learned();
+  const rows=R.people.filter(p=>p.name&&p.q),drop=new Set(rows.flatMap(p=>[p.memF,pack(p.q.F)]));L.names=L.names.filter(o=>!drop.has(o.F));
+  for(const p of rows)L.names.push({t:p.name,F:pack(p.q.F),r:+(p.q.gw/p.q.gh).toFixed(3),c:1});
+  for(const g of R.groups)if(g.t)for(const v of g.ids.slice(0,6)){const s=R.g.shapes[v-1],F=pack(s.F);L.shapes=L.shapes.filter(o=>!(o.F===F||(o.t!==codeOf(g.t)&&apart(unpack(o.F),s.F,12)<.02)));L.shapes.push({t:codeOf(g.t),F,r:+(s.gw/s.gh).toFixed(3)})}
+  L.names=L.names.slice(-400);L.shapes=L.shapes.slice(-300);localStorage.setItem(LK,JSON.stringify(L))}catch{}
+ return finish(y,m,nums,people)}
+// 저장한 뒤 이름을 고쳐도 기억에 반영한다
+function relearn(f,old,name){try{const L=learned();for(const n of L.names)if(f?n.F===f:n.t===old){n.t=name;n.c=1}localStorage.setItem(LK,JSON.stringify(L))}catch{}}
+const SAME=.012,BUILTIN=[["D",1,"999999999410999333689720999000479930999000069964999000069964999000069964999000069964999000069964999000069964999000479930999666789620999999999410"],
+["E",0.88,"999999999964999533333321999300000000999300000000999766666631999999999941999300000000999300000000999300000000999300000000999766666655999999999988"],
+["N",1,"999930069954999931069954999941069954999999069954999999279954999999479954999169999954999069999954999069999954999000999954999000789954999000689954"],
+["OFF",3,"599619991999653819331933630919001900730929001900730929001900730929001900730929991999730929331933730929001900630919001900476719001900399619001900"],
+["OFF",3,"699369966996836565326532905663006300901963006300901963006300901963006300901969936993901965316531901963006300906663006300768463006300699363006300"],
+["D",1,"679999999830679766688942679300057975679300024988679300003999679300003999679300003999679300003999679300003999679300003999789766667953899999999930"],
+["D",0.88,"001233332000666777777620899999999930569300003998679300003999679300003999679300003999579300003999569300003999789410056976679766688842679999998720"],
+["E",0.86,"889999999977889966666655999900000000999900000000999900000000999999999966999999999966999900000000889900000000889900000000999966666644999999999966"],
+["E",0.75,"002233334411667777777744999999999966779900000000889966666644999999999966999933223300889911111100889900000000999900000000999966666666889999999999"],
+["N",1,"569530002777569650002788569990003999569996603999569998803999469649914899469649914899569306699988469304499988469300099987579300078998679300067999"],
+["N",1,"999750014987899770014987789990003987779996603987679999903987889319957987889319957987889307799976889304499976889300099977678300067964567200046953"],
+["OFF",3,"399329972996477538642864722836003600811926002600900926002600800927212710800927212710900939943984900938623853800926002600666626002600599536002600"],
+["OFF",2.63,"033002310231477327732774599439953995900936002600900936003600900936003600900939943994900937313731900936003600713736003600467436002500399235002500"],
+["D",1.07,"699999999720699866799951699500179982699500058994699500048995699500048995699500048995699500048995699500058994699500179982699866799951699999999720"],
+["D",0.94,"799999999841799943479984799710139996799700009999799700008999799700008999799700008999799700008999799700009998799832359995899998999962467777776520"],
+["E",0.81,"477777777763999998777774899842222221799720000000899876666651999999999993899853222210799720000000799720000000899730000000999986666666799999999998"],
+["E",0.88,"799999999960999853333320899510000000899621111000999987777640999999999940899510000000899510000000899510000000899632222210999998888873467777777751"],
+["N",0.94,"699951007997799973008998699985108998699999517998699999837998699799968998699637999998699615999998699603899998699600489998699600169998245300025654"],
+["N",0.94,"899930019985999951019996899973019996899999319996899999519996899899749996898359989996898338999996898315999996898301799996898300489996454100136652"],
+["OFF",3,"599539992999677739653966721939002900810949002900910849002900910949212922910949873988910849752976810949002900722939002900577739002900499539002900"],
+["OFF",2.81,"499439973998756638333933913837003800900937003800900936003800900938213921900939963997900938323832901937003800835737003800599437003800277223002400"]];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const KEY='shiftmate-1',LABEL={D:'D',E:'E',N:'N',OFF:'OFF',X:'기타'};
+let S={data:null,map:{},who:0,day:0},book=null,hit=[],at=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.map)S={...S,...s}}catch{}
+function sample(){const n='김가온 이나래 박다온 최라온 정마루 강바다 조사랑 윤아람 장자람 임찬솔 한태리 오하늘 서보름 신여울 권이든 황초롱'.split(' '),p='DDEENNOO';
+ return{sample:true,file:'예시 근무표',y:2027,m:1,wraps:false,days:Array.from({length:31},(_,i)=>({d:i+1,w:WD[new Date(2027,0,i+1).getDay()]})),
+ people:n.map((name,i)=>({name,team:i%2?'2팀':'1팀',codes:Array.from({length:31},(_,k)=>{const c=p[(k+i*3+(i>7)+(k>15&&i%3===0?2:0))%8];return c==='O'?'OFF':c})}))}}
+const T=()=>S.data||demo,demo=sample();
+if(!S.data){S.who=0;S.day=6}
+const cls=c=>S.map[c]||classify(c),key=c=>{const k=cls(c);return k==='X'?'X:'+c:k},txt=c=>cls(c)==='X'?c:LABEL[cls(c)];
+const mates=i=>{const t=T(),c=t.people[S.who].codes[i];if(c===BLANK&&cls(c)==='X')return[];return t.people.filter((p,j)=>j!==S.who&&key(p.codes[i])===key(c))};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S.data?S:{map:S.map}))}catch{$('msg').textContent='저장 공간이 부족해 앱을 닫으면 근무표가 사라집니다.'}}
+function draw(){const t=T();S.who=Math.min(S.who,t.people.length-1);S.day=Math.min(S.day,t.days.length-1);
+ fix();const me=t.people[S.who],c=me.codes[S.day],d=t.days[S.day],ms=mates(S.day);
+ if(document.activeElement!==$('q'))$('q').value=me.name;
+ $('info').textContent=(t.sample?'지금은 가상의 예시입니다. 근무표를 올리면 바뀝니다. ':t.file+' · ')+(t.y&&t.m?`${t.y}년 ${t.m}월 · `:t.m?`${t.m}월 · `:'')+`${t.people.length}명`;
+ $('clear').hidden=!S.data;
+ const off=WD.indexOf(t.days[0].w||'?');
+ $('cal').innerHTML=(off>=0?[...WD].map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(off):'')+t.days.map((x,i)=>{const k=me.codes[i];return`<button data-i="${i}" class="${cls(k)}" aria-pressed="${i===S.day}" aria-label="${x.d}일 ${esc(txt(k))}">${x.d}<b>${k===BLANK&&cls(k)==='X'?'–':esc(txt(k))}</b></button>`}).join('');
+ $('panel').className=cls(c);
+ $('panel').innerHTML=`<div class="nav"><button id="prev" aria-label="이전 날">◀</button><span>${d.d}일${d.w?` (${esc(d.w)})`:''}</span><button id="next" aria-label="다음 날">▶</button></div>
+ <p class="big ${txt(c).length>3?'long':''}">${esc(txt(c))}</p><p><b>${esc(me.name)}</b> 님과 같은 근무 <b>${ms.length}명</b>${txt(c)!==c?` · 원래 표기 ${esc(c)}`:''}</p>
+ <div class="names">${ms.map(p=>`<button data-p="${t.people.indexOf(p)}">${esc(p.name)}<small>${esc([p.team,p.codes[S.day]!==txt(p.codes[S.day])?p.codes[S.day]:''].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`;
+ $('lh').textContent=`${me.name} 님의 한 달`;
+ $('list').innerHTML=t.days.map((x,i)=>{const k=me.codes[i];return`<div><b>${x.d}일${x.w?` (${esc(x.w)})`:''}</b><span class="tag ${cls(k)}">${k===BLANK&&cls(k)==='X'?'–':esc(txt(k))}</span><span>${esc(mates(i).map(p=>p.name).join(', '))||'<span class="soft">없음</span>'}</span></div>`}).join('');
+ const n={};t.people.forEach(p=>p.codes.forEach(k=>n[k]=(n[k]||0)+1));
+ $('codes').innerHTML=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<label><span><b>${esc(k)}</b> <span class="soft">${v}회</span></span><select data-c="${esc(k)}">${Object.entries(LABEL).map(([a,b])=>`<option value="${a}"${cls(k)===a?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
+let F={who:S.who,day:S.day}; // 고치는 칸의 선택. 위에서 사람이나 날짜를 고르면 따라간다
+function fix(){const t=T();F.who=Math.min(F.who,t.people.length-1);F.day=Math.min(F.day,t.days.length-1);const me=t.people[F.who];
+ $('fixday').innerHTML=t.days.map((d,i)=>`<option value="${i}"${i===F.day?' selected':''}>${d.d}일${d.w?` (${esc(d.w)})`:''}</option>`).join('');
+ $('fixwho').innerHTML=t.people.map((p,i)=>`<option value="${i}"${i===F.who?' selected':''}>${esc(p.name)}</option>`).join('');
+ $('fixc').innerHTML=[...new Set(['D','E','N','OFF',...t.people.flatMap(p=>p.codes)])].map(c=>`<option${c===me.codes[F.day]?' selected':''}>${esc(c)}</option>`).join('');
+ $('fixn').value=me.name;$('fixn').disabled=$('fixc').disabled=!S.data}
+$('fixday').onchange=e=>{F.day=+e.target.value;$('fixd').textContent='';fix()};
+$('fixwho').onchange=e=>{F.who=+e.target.value;$('fixd').textContent='';fix()};
+$('fixc').onchange=e=>{if(!S.data)return;const p=S.data.people[F.who],old=p.codes[F.day];p.codes[F.day]=e.target.value;go({});$('fixd').textContent=`${p.name} 님 ${S.data.days[F.day].d}일 근무를 ${old}에서 ${e.target.value}(으)로 바꿨습니다.`};
+$('fixn').onchange=e=>{const v=e.target.value.trim();if(!S.data)return;const p=S.data.people[F.who],old=p.name;if(!v||v===old)return fix();p.name=v;relearn(p.f,old,v);go({});$('fixd').textContent=`${old} 님의 이름을 ${v}(으)로 바꿨습니다.`};
+const go=o=>{Object.assign(S,o);if('who'in o||'day'in o){F={who:S.who,day:S.day};$('fixd').textContent=''}save();draw()};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i;go({day:i});$('cal').querySelector(`[data-i="${i}"]`).focus()}};
+$('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=T().days.length;
+ if(b.dataset.p)go({who:+b.dataset.p});else{const id=b.id;go({day:(S.day+(id==='next'?1:L-1))%L});$(id).focus()}};
+$('codes').onchange=e=>{const c=e.target.dataset.c;S.map[c]=e.target.value;go({});[...$('codes').querySelectorAll('select')].find(x=>x.dataset.c===c)?.focus()};
+/* 이름 검색 */
+function opts(all){const v=all?'':$('q').value.replace(/\s/g,'').toLowerCase();hit=T().people.map((p,i)=>({p,i})).filter(x=>x.p.name.replace(/\s/g,'').toLowerCase().includes(v));at=0;show()}
+function show(){$('opts').hidden=false;$('q').setAttribute('aria-expanded',true);
+ $('opts').innerHTML=hit.map((x,k)=>`<button tabindex="-1" data-i="${x.i}" class="${k===at?'on':''}">${esc(x.p.name)} <span class="soft">${esc(x.p.team)}</span></button>`).join('')||'<p class="soft" style="padding:12px">근무표에 없는 이름입니다.</p>';$('opts').querySelector('.on')?.scrollIntoView({block:'nearest'})}
+function shut(){$('opts').hidden=true;$('q').setAttribute('aria-expanded',false)}
+function pick(i){shut();$('q').blur();go({who:i})}
+$('q').onfocus=()=>{$('q').select();opts(true)};$('q').oninput=()=>opts();
+$('q').onblur=()=>{shut();$('q').value=T().people[S.who].name};
+$('q').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'&&hit[at])pick(hit[at].i);else if(e.key==='Escape')$('q').blur();
+ else if(/^Arrow(Up|Down)$/.test(e.key)&&hit.length){e.preventDefault();at=(at+(e.key==='ArrowDown'?1:hit.length-1))%hit.length;show()}};
+$('opts').onmousedown=e=>{e.preventDefault();const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
+/* 파일 */
+function use(name,keep){const d=book.ok[name],old=keep||T().people[S.who]?.name,now=new Date();
+ const who=Math.max(0,d.people.findIndex(p=>p.name===old));
+ const day=!d.wraps&&d.y===now.getFullYear()&&d.m===now.getMonth()+1?Math.max(0,d.days.findIndex(x=>x.d===now.getDate())):0;
+ $('msg').textContent='';go({data:{...d,file:book.file},who,day})}
+let busy=false;
+async function photo(f){if(busy)return;busy=true;const say=t=>$('msg').textContent=t;
+ try{const R=await readPhoto(f,say);say('');const d=await review(R);
+  if(d){book={file:f.name||'공유한 사진',ok:{사진:d}};$('sheet').hidden=true;use('사진')}}
+ catch(x){say(x.message||'사진을 읽지 못했습니다. 다시 올려 주세요.')}
+ finally{busy=false}}
+/* 읽은 내용 확인 화면 */
+let close=null;
+function review(R){return new Promise(done=>{
+ const img=([x,y,w,h],z,crisp)=>{const k=Math.min(z/h,260/w),[c,q]=mk(Math.max(1,Math.round(w*k*2)),Math.round(h*k*2));q.imageSmoothingQuality='high';q.imageSmoothingEnabled=!crisp;q.drawImage(R.cv,x,y,w,h,0,0,c.width,c.height);c.style.width=c.width/2+'px';return c};
+ const row=(box,v,id,sub,z,guess,note)=>{const l=document.createElement('label'),i=document.createElement('input'),m=document.createElement('small');i.id=id;i.value=v;i.autocomplete='off';i.setAttribute('aria-label',sub||'이름');l.append(img(box,z),i);if(sub){m.textContent=sub;l.append(m)}
+  const w=()=>l.classList.toggle('need',!i.value.trim());w();i.oninput=w;if(guess)l.classList.add('need');if(note===undefined)return l;
+  // 누르면 사진이 커진다
+  const d=document.createElement('div'),big=img(box,72,true);d.className='nm';big.className='big2';big.hidden=true;d.append(big,l);
+  if(note){const t=document.createElement('p');t.className='soft';t.textContent=note;d.append(t)}
+  i.onfocus=()=>$('rn').querySelectorAll('.nm').forEach(n=>n.children[0].hidden=n!==d);return d};
+ $('ry').value=R.y||'';$('rm').value=R.m||'';
+ const ym=()=>{const y=int($('ry').value,2000,2100),m=int($('rm').value,1,12),o=!y||!m?'연도와 월을 입력해 주세요.':R.last<=31&&R.last>daysIn(y,m)?`사진은 ${R.last}일까지 있는데 ${m}월은 ${daysIn(y,m)}일까지입니다.`:R.dow!=null&&new Date(y,m-1,1).getDay()!==R.dow?`사진의 1일은 ${WD[R.dow]}요일로 보이는데, ${y}년 ${m}월 1일은 ${WD[new Date(y,m-1,1).getDay()]}요일입니다.`:'';$('rym').textContent=o||(R.monthSure?'':'제목이 흐려서 추정한 월입니다. 맞는지 확인해 주세요.');$('ymbox').classList.toggle('need',!!o||!R.monthSure);return o};
+ ym();$('ry').oninput=$('rm').oninput=()=>{R.monthSure=true;ym()};
+ $('rs').replaceChildren(...R.groups.map((g,i)=>row(g.box,g.t,'rs'+i,g.n+'칸',26)));
+ $('rn').replaceChildren(...R.people.map((p,i)=>row(p.box,p.name,'rn'+i,'',34,p.guess,p.note||'')));
+ const need=R.groups.filter(g=>!g.t).length+R.people.filter(p=>!p.name||p.guess).length;
+ $('rmsg').textContent=need?`확실하지 않은 곳이 ${need}군데 있습니다. 색이 칠해진 칸을 사진 조각과 비교해 주세요.`:'사진 조각과 글자가 같은지 확인하고, 틀린 곳만 고치세요.';
+ $('app').hidden=true;$('review').hidden=false;scrollTo(0,0);
+ close=v=>{$('review').hidden=true;$('app').hidden=false;close=null;scrollTo(0,0);done(v)};
+ $('rno').onclick=()=>close(null);
+ $('rok').onclick=()=>{R.groups.forEach((g,i)=>g.t=$('rs'+i).value.trim());R.people.forEach((p,i)=>p.name=clean($('rn'+i).value));
+  const y=int($('ry').value,2000,2100),m=int($('rm').value,1,12);
+  if(!y||!m||(R.last<=31&&R.last>daysIn(y,m))){ym();scrollTo(0,0);return}
+  if(!R.people.some(p=>p.name)){$('rmsg').textContent='이름을 한 명 이상 넣어 주세요.';scrollTo(0,0);return}
+  close(build(R,y,m))}})}
+window.goBack=()=>{if(close){close(null);return true}if(!$('opts').hidden){$('q').blur();return true}return false};
+window.sharedPhoto=async()=>{if(close)close(null);while(busy)await new Promise(r=>setTimeout(r,100));if(!Phone.hasShared())return;
+ try{photo(await(await fetch('shared')).blob())}catch{sharedFail()}};
+window.sharedFail=()=>$('msg').textContent='공유한 사진을 열지 못했습니다. 근무표 올리기로 다시 골라 주세요.';
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.type.startsWith('image/'))return photo(f);$('msg').textContent='파일을 읽는 중입니다…';
+ try{if(!window.XLSX)throw Error('엑셀을 읽는 도구를 불러오지 못했습니다. 앱을 다시 실행해 주세요.');
+  const buf=await f.arrayBuffer();let wb;
+  if(/\.csv$/i.test(f.name)){let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{s=new TextDecoder('euc-kr').decode(buf)}wb=XLSX.read(s,{type:'string',raw:true})}
+  else try{wb=XLSX.read(buf,{cellNF:true})}catch(x){throw Error(/password|encrypt/i.test(x.message)?'암호가 걸린 파일입니다. 암호를 풀고 다시 올려 주세요.':'파일을 열 수 없습니다. 엑셀(.xlsx, .xls)이나 CSV 파일인지 확인해 주세요.')}
+  const ok=Object.create(null);for(const n of wb.SheetNames){const p=parseSheet(wb.Sheets[n],[n,f.name]);if(p)ok[n]=p}
+  const names=wb.SheetNames.filter(n=>ok[n]);
+  if(!names.length)throw Error('근무표를 찾지 못했습니다. 날짜(1, 2, 3…)가 한 줄로 있고 사람마다 근무가 적힌 표여야 합니다.');
+  book={file:f.name,ok};const now=new Date(),cur=names.find(n=>ok[n].y===now.getFullYear()&&ok[n].m===now.getMonth()+1);
+  const best=cur||names.reduce((a,b)=>ok[b].score>ok[a].score?b:a);
+  $('sheet').hidden=names.length<2;$('sheet').innerHTML=names.map(n=>`<option${n===best?' selected':''}>${esc(n)}</option>`).join('');
+  use(best)}
+ catch(x){$('msg').textContent=x.message}};
+$('sheet').onchange=e=>use(e.target.value);
+$('clear').onclick=()=>{book=null;$('sheet').hidden=true;$('msg').textContent='';go({data:null,who:0,day:6})};
+draw();
+const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!alone&&/iPhone|iPad|iPod/.test(navigator.userAgent)){$('hint').hidden=false;$('hintx').onclick=()=>$('hint').hidden=true}
+navigator.storage?.persist?.();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+<script src="xlsx.js"></script>
+</body></html>
