@@ -29,6 +29,7 @@ button,.file,select{cursor:pointer}
 #opts button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#opts button:hover,#opts .on{background:var(--field)}
 #msg{margin-top:12px;font-weight:600}#msg:empty{display:none}
 .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:0}
+.inf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}#clear{flex:none;font-size:15px}
 .mon{display:flex;align-items:center;gap:10px;margin-bottom:10px}.mon h2{margin:0;font-size:20px;min-width:7.2em;text-align:center}.mon button:disabled{opacity:.3}#tod{margin-left:auto;font-weight:700}
 .cal em{font-style:normal;font-weight:800;background:var(--ink);color:var(--bg);border-radius:99px;padding:2px 8px}
 #ask{border:0;border-radius:14px;padding:22px;width:min(360px,calc(100vw - 40px));background:var(--bg);color:var(--ink)}#ask::backdrop{background:#0009}#askt{font-size:19px;font-weight:800;margin-bottom:8px}#ask div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}#yes{background:var(--ink);color:var(--bg);font-weight:800}
@@ -74,7 +75,7 @@ button,.file,select{cursor:pointer}
   <div class="find"><input id="q" type="search" autocomplete="off" placeholder="이름 검색" aria-label="이름 검색" role="combobox" aria-expanded="false" aria-controls="opts"><div id="opts" hidden></div></div>
   <select id="sheet" aria-label="시트 선택" hidden></select>
  </div>
- <p id="info" class="soft" style="margin-top:10px"></p><p id="msg" role="status"></p>
+ <div class="inf"><p id="info" class="soft"></p><button id="clear" hidden></button></div><p id="msg" role="status"></p>
 </header>
 <main>
  <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div></div><div id="panel" aria-live="polite"></div></div>
@@ -84,8 +85,7 @@ button,.file,select{cursor:pointer}
  <div class="fix one"><label>이름 글자가 틀렸다면 여기서 수정<input id="fixn" autocomplete="off"></label></div><p id="fixd" role="status"></p></section>
  <section><h2>표기 분류</h2><p class="soft">근무표에 적힌 글자를 어떤 근무로 볼지 정하는 곳입니다. 바꾸면 그 글자가 적힌 모든 사람, 모든 날짜에 적용되고 다음 달에도 유지됩니다. 예를 들어 교육을 D로 바꾸면 교육인 사람도 D 근무자와 함께 나옵니다. 기타로 두면 같은 글자끼리만 묶입니다. 평소에는 바꿀 필요가 없습니다.</p><div id="codes" class="codes"></div></section>
  <section><p class="soft">사진과 근무표는 이 폰 안에서만 읽고 저장하며, 어디로도 보내지 않습니다.</p></section>
- <section><button id="clear" hidden></button></section>
- <dialog id="ask" aria-labelledby="askt"><p id="askt"></p><p class="soft">지우면 되돌릴 수 없습니다. 다시 보려면 근무표를 새로 올려야 합니다.</p><div><button id="no">아니요</button><button id="yes">예</button></div></dialog>
+ <dialog id="ask" aria-labelledby="askt"><p id="askt"></p><p class="soft">지우면 되돌릴 수 없습니다. 다시 보려면 근무표를 새로 올려야 합니다. 고친 이름은 계속 기억합니다.</p><div><button id="no">아니요</button><button id="yes">예</button></div></dialog>
 </main></div>
 <script>
 /* ---------- 근무표 해석 ---------- */
@@ -411,9 +411,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,data:undefined
 function draw(){const t=T();S.who=Math.min(S.who,t.people.length-1);S.day=Math.min(S.day,t.days.length-1);
  fix();const me=t.people[S.who],c=me.codes[S.day],d=t.days[S.day],ms=mates(S.day);
  if(document.activeElement!==$('q'))$('q').value=me.name;
- $('info').textContent=(t.sample?'지금은 가상의 예시입니다. 근무표를 올리면 바뀝니다. ':t.file+' · ')+(t.y&&t.m?`${t.y}년 ${t.m}월 · `:t.m?`${t.m}월 · `:'')+`${t.people.length}명`;
- $('clear').hidden=!S.data;$('clear').textContent=`${ymOf(t)} 근무표 지우기`;
- const now=todayIn(t),ks=months(),at=ks.indexOf(S.cur);$('ym').textContent=ymOf(t);$('mprev').disabled=at<1;$('mnext').disabled=at<0||at>ks.length-2;
+ $('info').textContent=(t.sample?'올린 근무표가 없어 가상의 예시를 보여 줍니다. 근무표를 올리면 바뀝니다. ':t.file+' · ')+(t.y&&t.m?`${t.y}년 ${t.m}월 · `:t.m?`${t.m}월 · `:'')+`${t.people.length}명`;
+ $('clear').hidden=!S.data;$('clear').textContent=t.m?`${t.m}월 지우기`:'지우기';$('clear').setAttribute('aria-label',`${ymOf(t)} 근무표 지우기`);
+ const now=todayIn(t),ks=months(),at=ks.indexOf(S.cur);$('ym').textContent=t.sample?'예시 화면':ymOf(t);$('mprev').disabled=at<1;$('mnext').disabled=at<0||at>ks.length-2;
  $('tod').hidden=now>=0?S.day===now:!ks.some(k=>todayIn(S.all[k])>=0);
  const off=WD.indexOf(t.days[0].w||'?');
  $('cal').innerHTML=(off>=0?[...WD].map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(off):'')+t.days.map((x,i)=>{const k=me.codes[i];return`<button data-i="${i}" class="${cls(k)}" aria-pressed="${i===S.day}" aria-label="${i===now?'오늘 ':''}${x.d}일 ${esc(txt(k))}">${i===now?`<em>${x.d}</em>`:x.d}<b>${k===BLANK&&cls(k)==='X'?'–':esc(txt(k))}</b></button>`}).join('');
