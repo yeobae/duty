@@ -216,25 +216,30 @@ async function recog(c,psm,list=''){const w=await getEngine();if(mode!==psm+list
  return(await w.recognize(c,{},{text:true,blocks:true})).data}
 const ocr=async c=>((await recog(c,'6')).blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({t:l.text.trim(),x:l.bbox.x0,y:l.bbox.y0,w:l.bbox.x1-l.bbox.x0,h:l.bbox.y1-l.bbox.y0}));
 // 조각을 하나씩 한 줄로 읽는다
-async function readBoxes(cv,boxes,H=48,inset=0,list=''){const out=[];
- for(const[bx,by,bw,bh]of boxes){const w=bw-2*inset,h=bh-2*inset,k=Math.min(H/h,1400/w),[c,x]=mk(Math.round(w*k)+40,Math.round(h*k)+30);x.imageSmoothingQuality='high';x.drawImage(cv,bx+inset,by+inset,w,h,20,15,w*k,h*k);
+// 배경은 희게, 글자는 검게 고르게 만든다. 색칠한 칸이나 흐린 사진에서 더 잘 읽힌다
+function even(cv,X,Y,w,h){const[c,x]=mk(w,h);x.drawImage(cv,X,Y,w,h,0,0,w,h);const D=x.getImageData(0,0,w,h),d=D.data,g=[];for(let i=0;i<d.length;i+=4)g.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);
+ const q=[...g].sort((a,b)=>a-b),k=q[Math.floor(q.length*.02)],R=Math.max(40,q[Math.floor(q.length*.8)]-k);g.forEach((v,i)=>{d[i*4]=d[i*4+1]=d[i*4+2]=Math.max(0,Math.min(255,(v-k)/R*255))});x.putImageData(D,0,0);return c}
+async function readBoxes(cv,boxes,H=48,inset=0,list='',clear=false){const out=[];
+ for(const[bx,by,bw,bh]of boxes){const w=bw-2*inset,h=bh-2*inset,k=Math.min(H/h,1400/w),[c,x]=mk(Math.round(w*k)+40,Math.round(h*k)+30);x.imageSmoothingQuality='high';clear?x.drawImage(even(cv,bx+inset,by+inset,w,h),20,15,w*k,h*k):x.drawImage(cv,bx+inset,by+inset,w,h,20,15,w*k,h*k);
   out.push((await recog(c,'7',list)).text.trim())}
  return out}
 /* 비슷한 한글 구분: 응/웅, 은/온/운처럼 작은 글씨에서 헷갈리는 글자 */
 const CHO=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'],JUNG=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'],JONG=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
-const LIKE=[['ㅇㅁ','ㅈㅊ','ㅎㅇ'],['ㅡㅜㅗ','ㅜㅠ','ㅗㅛ','ㅏㅑ','ㅓㅕ','ㅐㅔ','ㅖㅔ','ㅣㅢ'],['ㄴㅇ','ㅁㅇ','ㄴㄹ']];
+const LIKE=[['ㅇㅁ','ㅈㅊ','ㅎㅇ'],['ㅡㅜㅗ','ㅜㅠ','ㅗㅛ','ㅏㅑ','ㅓㅕ','ㅐㅔ','ㅖㅔ','ㅣㅢ','ㅕㅝ'],['ㄴㅇ','ㅁㅇ','ㄴㄹ']];
 const SUR=new Set('김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용');
-const GIVEN=new Set('가강건겸경계고관광교구국권규균근금기길나남내년노다단달담대덕도동두라란래려련령로록루류률름리린림마만명모목무문미민바방배백범별병보복봄봉부비빈빛사산상새샘서석선설섭성세소솔송수숙순슬승시식신실아안양언여연열영예오옥온완요용우욱운웅원월위유윤율은을의이인일임자장재전정제조종주준중지진찬창채천철청초춘충치태택평하학한해향헌혁현형혜호홍화환회효후훈휘휴희흥');
+const GIVEN=new Set('가강건겸경계고관광교구국권규균근금기길나남내년노다단달담대덕도동두라란래려련령로록루류률름리린림마만명모목무문미민바방배백범별병보복봄봉부비빈빛사산상새샘서석선설섭성세소솔송수숙순슬승시식신실아안애양언여연열영예오옥온완요용우욱운웅원월위유윤율은을의이인일임자장재전정제조종주준중지진찬창채천철청초춘충치태택평하학한해향헌혁현형혜호홍화환회효후훈휘휴희흥');
 function similar(ch){const n=ch.charCodeAt(0)-0xAC00;if(n<0||n>11171)return[];const v=[n/588|0,(n%588)/28|0,n%28],T=[CHO,JUNG,JONG],o=[];
  for(const k of[1,2,0]){const x=T[k][v[k]];if(x)for(const y of new Set(LIKE[k].filter(g=>g.includes(x)).join('')))if(y!==x){const w=v.slice();w[k]=T[k].indexOf(y);o.push(String.fromCharCode(0xAC00+w[0]*588+w[1]*28+w[2]))}}
  return o}
 // 이름에 안 쓰는 글자인데 비슷하면서 흔한 글자가 하나뿐이면 그것으로
-function likely(s){if(!/^[가-힣]{2,3}$/.test(s))return s;return[...s].map((c,i)=>{const S=i?GIVEN:SUR;if(S.has(c))return c;const a=similar(c).filter(x=>S.has(x)),n=c.charCodeAt(0)-0xAC00,v=a.filter(x=>{const m=x.charCodeAt(0)-0xAC00;return(m/588|0)===(n/588|0)&&m%28===n%28});return v.length===1?v[0]:!v.length&&a.length===1?a[0]:c}).join('')}
+function likely(s){if(!/^[가-힣]{2,3}$/.test(s))return s;return[...s].map((c,i)=>{const S=i?GIVEN:SUR;if(S.has(c))return c;const a=similar(c).filter(x=>S.has(x)),n=c.charCodeAt(0)-0xAC00,v=a.filter(x=>{const m=x.charCodeAt(0)-0xAC00;return(m/588|0)===(n/588|0)&&m%28===n%28});if(v.length===1)return v[0];if(!v.length&&a.length===1)return a[0];if(a.length)return c;
+ // 한 번에 안 되면 두 군데가 비슷한 글자까지 본다: 메→예
+ const w=[...new Set(similar(c).flatMap(similar))].filter(x=>x!==c&&x!=='애'&&S.has(x)&&(x.charCodeAt(0)-0xAC00)%28===n%28);return w.length===1?w[0]:c}).join('')}
 const odd=s=>/^[가-힣]{2,3}$/.test(s)&&[...s].some((c,i)=>!(i?GIVEN:SUR).has(c));
 // 크기와 선명도를 바꿔 세 번 읽고 다수결
 const nameOnly=s=>s.replace(/[\s\d.,|\\/\-_()]/g,'');
-async function readNames(cv,boxes){const R=[];const usual=[...new Set([...SUR,...GIVEN])].join('');for(const[h,l]of[[48,''],[64,''],[48,usual]])R.push((await readBoxes(cv,boxes,h,2,l)).map(nameOnly));
- return boxes.map((_,i)=>{const v=R.map(r=>r[i]).filter(s=>KN.test(s)),n=s=>v.filter(x=>x===s).length,all=[...new Set(v)].sort((a,b)=>n(b)-n(a));
+async function readNames(cv,boxes){const R=[];for(const[h,e]of[[40,true],[48,true],[48,false]])R.push((await readBoxes(cv,boxes,h,2,'',e)).map(nameOnly));
+ return boxes.map((_,i)=>{const v=R.map(r=>r[i]).filter(s=>KN.test(s)),n=s=>v.filter(x=>x===s).length,all=[...new Set(v)].sort((a,b)=>n(b)-n(a)||odd(a)-odd(b));
   if(!all.length)return{t:R[0][i],raw:'',sure:false};const t=likely(all[0]);return{t,raw:all[0],sure:all.length===1&&t===all[0]&&!odd(t)}})}
 /* 기억: 확인받은 이름과 글자 모양 */
 const LK='shiftmate-learn';
