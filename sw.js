@@ -1,7 +1,9 @@
 // 한 번 연 뒤에는 인터넷 없이도 열리게 파일을 저장해 둔다. 이 앱의 파일만 저장하고 사진은 저장하지 않는다
-const V='shiftmate-9b6ccd5a2b',FILES=["./", "xlsx.js", "tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "kor.traineddata.gz", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
+const V='shiftmate2-721a2c8f49',FILES=["./", "xlsx.js", "tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "kor.traineddata.gz", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('shiftmate-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+// 'shiftmate-'는 한 달만 저장하던 예전 버전이다. 그 화면이 열려 있으면 새 화면으로 한 번 바꿔 준다
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const k=(await caches.keys()).filter(n=>n.startsWith('shiftmate')&&n!==V),old=k.some(n=>n.startsWith('shiftmate-'));
+ await Promise.all(k.map(n=>caches.delete(n)));await self.clients.claim();if(old)for(const c of await self.clients.matchAll({type:'window'}))c.navigate(c.url).catch(()=>{})})()));
 // 화면은 인터넷이 되면 항상 최신으로 받고, 안 되거나 3초 넘게 걸리면 저장해 둔 것을 쓴다
 async function page(){const c=await caches.open(V),old=await c.match('./');
  const net=fetch('./',{cache:'no-cache'}).then(async r=>{if(!r.ok||r.redirected)throw 0;await c.put('./',r.clone());return r});

@@ -299,15 +299,16 @@ async function readPhoto(f,say){say('사진에서 표를 찾는 중입니다…'
  const groups=[],by={};for(const[v,n]of used){const s=g.shapes[v-1],key=s.t||'#'+v;(by[key]||(groups.push(by[key]={t:s.t,box:s.box,n:0,ids:[],odd:s.odd}),by[key]));by[key].n+=n;by[key].ids.push(v)}
  groups.sort((a,b)=>!!a.t-!!b.t||!!b.odd-!!a.odd||b.n-a.n);
  // 이름과 기억 맞추기. 비슷한 이름의 새 직원을 기존 직원으로 바꾸지 않도록 한 이름은 한 줄만 가져간다
- const N=mem.names.map((s,e)=>({...s,e,F:unpack(s.F)})),known=[...new Set(N.map(n=>n.t))],people=[];
+ // c가 2면 지금 규칙으로 확인받아 저장한 이름. 그 전에 기억한 이름은 잘못 읽은 것일 수 있어 다시 검사한다: 김메→김예
+ const N=mem.names.map((s,e)=>{const t=s.c===2?s.t:likely(s.t);return{...s,e,t,was:t!==s.t?s.t:'',F:unpack(s.F)}}),known=[...new Set(N.map(n=>n.t))],people=[];
  g.rows.forEach((r,i)=>{if(!isP[i])return;const q=g.glyph(col[0],col[1],r[0],r[1],36,12);if(q)q.F=unpack(pack(q.F));const ok=KN.test(names[i]);
   people.push({name:ok?names[i]:'',read:ok?names[i]:'',raw:ok?read[i].raw:'',sure:ok&&read[i].sure,guess:ok&&!read[i].sure,note:'',q,cells:g.cells[i],box:[col[0],r[0],col[1]-col[0]+1,r[1]-r[0]+1]})});
  const taken=new Set,give=(p,t)=>{p.name=t;p.known=true;taken.add(t)};
  // 1) 글자 모양이 완전히 같은 경우만 그대로 쓴다 (한 획 다른 이름은 0.03 이상 차이 난다)
  const pairs=[];for(const p of people)if(p.q)for(const n of N)if(Math.abs(n.r-p.q.gw/p.q.gh)<.4){const d=apart(n.F,p.q.F,36);if(d<SAME)pairs.push([d,p,n])}
  const usedE=new Set;pairs.sort((x,y)=>x[0]-y[0]||y[2].e-x[2].e);
- for(const[,p,n]of pairs){if(p.known||usedE.has(n.e))continue;usedE.add(n.e);p.memF=pack(n.F);p.exact=true;give(p,n.t);p.guess=false;
-  if(!n.c&&p.sure&&p.read!==n.t){p.guess=true;p.note=`저번에 저장한 이름입니다. 이번에는 ‘${p.read}’(으)로 읽혔습니다.`}}
+ for(const[,p,n]of pairs){if(p.known||usedE.has(n.e))continue;usedE.add(n.e);p.memF=pack(n.F);p.exact=true;give(p,n.t);p.guess=!!n.was;if(n.was)p.note=`저번에는 ‘${n.was}’(으)로 저장했는데, 잘못 읽은 것 같아 바꿨습니다.`;
+  if(n.c!==2&&p.read&&p.read!==n.t){p.guess=true;p.note=`저번에 저장한 이름입니다. 이번에는 ‘${p.read}’(으)로 읽혔습니다.`}}
  // 2) 읽은 이름이 기억에 있으면 그대로
  for(const p of people)if(!p.known&&p.name&&known.includes(p.name)&&!taken.has(p.name)){give(p,p.name);p.guess=false}
  // 3) 이 사진에 아직 안 나온 기존 직원과 비슷하면 추정하고 확인을 받는다
@@ -354,12 +355,12 @@ function build(R,y,m){const t={};for(const g of R.groups)for(const v of g.ids)t[
  const people=R.people.filter(p=>p.name).map(p=>({name:p.name,team:'',f:p.q?pack(p.q.F):'',codes:p.cells.slice(0,n).map(v=>v?t[v]:BLANK)}));
  try{const L=learned();
   const rows=R.people.filter(p=>p.name&&p.q),drop=new Set(rows.flatMap(p=>[p.memF,pack(p.q.F)]));L.names=L.names.filter(o=>!drop.has(o.F));
-  for(const p of rows)L.names.push({t:p.name,F:pack(p.q.F),r:+(p.q.gw/p.q.gh).toFixed(3),c:1});
+  for(const p of rows)L.names.push({t:p.name,F:pack(p.q.F),r:+(p.q.gw/p.q.gh).toFixed(3),c:2});
   for(const g of R.groups)if(g.t)for(const v of g.ids.slice(0,6)){const s=R.g.shapes[v-1],F=pack(s.F);L.shapes=L.shapes.filter(o=>!(o.F===F||(o.t!==codeOf(g.t)&&apart(unpack(o.F),s.F,12)<.02)));L.shapes.push({t:codeOf(g.t),F,r:+(s.gw/s.gh).toFixed(3)})}
   L.names=L.names.slice(-400);L.shapes=L.shapes.slice(-300);localStorage.setItem(LK,JSON.stringify(L))}catch{}
  return finish(y,m,nums,people)}
 // 저장한 뒤 이름을 고쳐도 기억에 반영한다
-function relearn(f,old,name){try{const L=learned();for(const n of L.names)if(f?n.F===f:n.t===old){n.t=name;n.c=1}localStorage.setItem(LK,JSON.stringify(L))}catch{}}
+function relearn(f,old,name){try{const L=learned();for(const n of L.names)if(f?n.F===f:n.t===old){n.t=name;n.c=2}localStorage.setItem(LK,JSON.stringify(L))}catch{}}
 const SAME=.012,BUILTIN=[["D",1,"999999999410999333689720999000479930999000069964999000069964999000069964999000069964999000069964999000069964999000479930999666789620999999999410"],
 ["E",0.88,"999999999964999533333321999300000000999300000000999766666631999999999941999300000000999300000000999300000000999300000000999766666655999999999988"],
 ["N",1,"999930069954999931069954999941069954999999069954999999279954999999479954999169999954999069999954999069999954999000999954999000789954999000689954"],
