@@ -30,7 +30,8 @@ button,.file,select{cursor:pointer}
 #opts button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#opts button:hover,#opts .on{background:var(--field)}
 #msg{margin-top:12px;font-weight:600}#msg:empty{display:none}
 .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:0}
-#plus{display:block;width:48px;height:48px;min-height:0;margin:12px 0 0 auto;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:28px;line-height:1}
+.under{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px}#goteam{padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700}
+#plus{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:28px;line-height:1}
 #more{width:min(420px,calc(100vw - 32px));border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:18px}#more::backdrop{background:#0008}#more h2{margin:0}.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
 .feat{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-decoration:none}.feat b{display:block;font-size:17px}.feat small{display:block;color:var(--soft);font-size:14px}.feat:disabled{opacity:1;cursor:default}
 main>#team{display:none}.teamon main>#team{display:block}.teamon header,.teamon #hint,.teamon main>:not(#team){display:none}
@@ -88,7 +89,7 @@ main>#team{display:none}.teamon main>#team{display:block}.teamon header,.teamon 
  <div class="inf"><p id="info" class="soft"></p><button id="clear" hidden></button></div><p id="msg" role="status"></p>
 </header>
 <main>
- <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div><button id="plus" aria-label="추가 기능" aria-haspopup="dialog">+</button></div><div id="panel" aria-live="polite"></div></div>
+ <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div><div class="under"><a id="goteam" href="#together">겹치는 근무 찾기 ›</a><button id="plus" aria-label="추가 기능" aria-haspopup="dialog" hidden>+</button></div></div><div id="panel" aria-live="polite"></div></div>
  <section><h2 id="lh"></h2><div id="list" class="list"></div></section>
  <section><h2>잘못 읽은 곳 고치기</h2><p class="soft">날짜와 이름을 고르고 맞는 근무로 바꾸세요. 그 사람의 그날 근무만 바뀝니다.</p>
  <div class="fix"><label>날짜<select id="fixday"></select></label><label>이름<select id="fixwho"></select></label><label>근무<select id="fixc"></select></label></div>
@@ -99,9 +100,8 @@ main>#team{display:none}.teamon main>#team{display:block}.teamon header,.teamon 
  <h1>겹치는 근무 찾기</h1><p class="soft">모두 같은 근무인 날을 찾습니다.</p>
  <div class="mon"><button id="tprev" aria-label="이전 달">◀</button><h2 id="tym"></h2><button id="tnext" aria-label="다음 달">▶</button></div>
  <div id="picks" class="picks"></div><div id="both"></div></section>
- <!-- 추가 기능은 여기에 .feat 하나씩 늘린다 -->
+ <!-- 추가 기능은 여기에 .feat 하나씩 늘린다. 하나도 없으면 + 버튼(#plus)을 숨겨 둔다 -->
  <dialog id="more" aria-labelledby="moret"><div class="mhead"><h2 id="moret">추가 기능</h2><button id="mx">닫기</button></div>
- <a class="feat" id="goteam" href="#together"><b>겹치는 근무 찾기</b><small>여러 명이 모두 같은 근무인 날을 찾습니다</small></a>
  <button class="feat" id="wadd" hidden><b></b><small></small></button></dialog>
  <dialog id="ask" aria-labelledby="askt"><p id="askt"></p><p class="soft">지우면 되돌릴 수 없습니다. 다시 보려면 근무표를 새로 올려야 합니다. 고친 이름은 계속 기억합니다.</p><div><button id="no">아니요</button><button id="yes">예</button></div></dialog>
 </main></div>
@@ -427,7 +427,7 @@ const cls=c=>S.map[c]||classify(c),key=c=>{const k=cls(c);return k==='X'?'X:'+c:
 const mates=i=>{const t=T(),c=t.people[S.who].codes[i];if(c===BLANK&&cls(c)==='X')return[];return t.people.filter((p,j)=>j!==S.who&&key(p.codes[i])===key(c))};
 function widgetSync(){if(!window.Phone?.widget)return;const have=Phone.widgets()>0,me=S.data?.people[S.who]?.name;if(have&&!S.wid&&S.me){S.wid=S.me;localStorage.setItem(KEY,JSON.stringify({...S,data:undefined}))}
  const n=S.wid||S.me||'',m={};for(const[k,t]of Object.entries(S.all)){const p=t.y&&t.m&&!t.wraps&&t.people.find(p=>p.name===n);if(p)m[k]=Object.fromEntries(t.days.map((d,i)=>[d.d,cls(p.codes[i])+'|'+(p.codes[i]===BLANK?'':txt(p.codes[i]))]))}
- Phone.widget(JSON.stringify({n,m}));const b=$('wadd');b.hidden=!me;b.disabled=have&&S.wid===me;const[x,y]=!have?['홈 화면 위젯 만들기',`${me} 님의 이번 달 근무를 달력으로 보여 줍니다`]:b.disabled?['홈 화면 위젯',`${me} 님의 근무를 표시하고 있습니다`]:[`위젯에 ${me} 표시`,`지금은 ${S.wid} 님의 근무를 표시합니다`];b.children[0].textContent=x;b.children[1].textContent=y}
+ Phone.widget(JSON.stringify({n,m}));const b=$('wadd');b.hidden=$('plus').hidden=!me;b.disabled=have&&S.wid===me;const[x,y]=!have?['홈 화면 위젯 만들기',`${me} 님의 이번 달 근무를 달력으로 보여 줍니다`]:b.disabled?['홈 화면 위젯',`${me} 님의 근무를 표시하고 있습니다`]:[`위젯에 ${me} 표시`,`지금은 ${S.wid} 님의 근무를 표시합니다`];b.children[0].textContent=x;b.children[1].textContent=y}
 $('wadd').onclick=()=>{$('more').close();const have=Phone.widgets()>0;S.wid=S.data.people[S.who].name;save();widgetSync();
  if(have)$('msg').textContent=`홈 화면 위젯에 ${S.wid} 님의 근무를 표시합니다.`;else if(!Phone.addWidget())$('msg').textContent='홈 화면의 빈 곳을 길게 누르고 ‘위젯’에서 ‘같은 근무 찾기’를 골라 주세요.'};
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,data:undefined}))}catch{$('msg').textContent='저장 공간이 부족해 앱을 닫으면 근무표가 사라집니다.'}}
@@ -467,10 +467,10 @@ $('both').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){if(k==
 $('pclear').onclick=()=>{picks=[];both()};
 // 주소 끝의 #together로 화면을 나눠서 휴대폰의 뒤로 가기로도 돌아온다
 let came=false,mainY=0;const inTeam=()=>location.hash==='#together';
-function view(){const on=inTeam();if(on===document.body.classList.contains('teamon'))return;if(on){mainY=scrollY;picks=[];kindOn.clear();both()}document.body.classList.toggle('teamon',on);scrollTo(0,on?0:mainY);if(!on)came=false;$(on?'tback':'plus').focus({preventScroll:true})}
+function view(){const on=inTeam();if(on===document.body.classList.contains('teamon'))return;if(on){mainY=scrollY;picks=[];kindOn.clear();both()}document.body.classList.toggle('teamon',on);scrollTo(0,on?0:mainY);if(!on)came=false;$(on?'tback':'goteam').focus({preventScroll:true})}
 function leaveTeam(){if(!inTeam())return false;if(came)history.back();else{history.replaceState(null,'',location.pathname+location.search);view()}return true}
 $('plus').onclick=()=>{$('more').showModal();$('mx').focus()};$('mx').onclick=()=>$('more').close();$('more').onclick=e=>{if(e.target===$('more'))$('more').close()};
-$('goteam').onclick=()=>{$('more').close();came=true};$('tback').onclick=leaveTeam;addEventListener('hashchange',view);
+$('goteam').onclick=()=>{came=true};$('tback').onclick=leaveTeam;addEventListener('hashchange',view);
 let F={who:S.who,day:S.day}; // 고치는 칸의 선택. 위에서 사람이나 날짜를 고르면 따라간다
 function fix(){const t=T();F.who=Math.min(F.who,t.people.length-1);F.day=Math.min(F.day,t.days.length-1);const me=t.people[F.who];
  $('fixday').innerHTML=t.days.map((d,i)=>`<option value="${i}"${i===F.day?' selected':''}>${d.d}일${d.w?` (${esc(d.w)})`:''}</option>`).join('');
