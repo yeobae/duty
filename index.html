@@ -29,7 +29,7 @@ button,.file,select{cursor:pointer}
 #opts button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#opts button:hover,#opts .on{background:var(--field)}
 #msg{margin-top:12px;font-weight:600}#msg:empty{display:none}
 .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:0}
-#goteam{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);text-decoration:none}#goteam b{font-size:17px;margin-right:6px}#goteam small{color:var(--soft);font-size:14px;display:inline-block}#goteam i{font-style:normal;font-size:24px;line-height:1}
+#goteam{display:block;width:fit-content;margin:12px 0 0 auto;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700}
 main>#team{display:none}.teamon main>#team{display:block}.teamon header,.teamon #hint,.teamon main>:not(#team){display:none}
 .thead{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}#team h1{font-size:26px;margin-bottom:4px}#team .mon{margin:10px 0 0}
 .show{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.show button{padding:6px 11px;min-height:40px;font-size:15px;border-radius:99px;font-weight:700}.show small{font-weight:400;font-size:14px}.show [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.none{margin-top:10px}
@@ -83,10 +83,9 @@ main>#team{display:none}.teamon main>#team{display:block}.teamon header,.teamon 
   <select id="sheet" aria-label="시트 선택" hidden></select>
  </div>
  <div class="inf"><p id="info" class="soft"></p><button id="clear" hidden></button></div><p id="msg" role="status"></p>
- <a id="goteam" href="#together"><span><b>겹치는 근무 찾기</b> <small>여러 명이 같은 근무인 날</small></span><i aria-hidden="true">›</i></a>
 </header>
 <main>
- <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div></div><div id="panel" aria-live="polite"></div></div>
+ <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div><a id="goteam" href="#together">겹치는 근무 찾기 ›</a></div><div id="panel" aria-live="polite"></div></div>
  <section><h2 id="lh"></h2><div id="list" class="list"></div></section>
  <section><h2>잘못 읽은 곳 고치기</h2><p class="soft">날짜와 이름을 고르고 맞는 근무로 바꾸세요. 그 사람의 그날 근무만 바뀝니다.</p>
  <div class="fix"><label>날짜<select id="fixday"></select></label><label>이름<select id="fixwho"></select></label><label>근무<select id="fixc"></select></label></div>
@@ -399,8 +398,8 @@ const SAME=.012,BUILTIN=[["D",1,"99999999941099933368972099900047993099900006996
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const KEY='shiftmate-1',LABEL={D:'D',E:'E',N:'N',OFF:'OFF',X:'기타'};
-let S={data:null,all:{},cur:null,me:null,picks:[],show:'all',map:{},who:0,day:0},book=null,hit=[],at=0;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.map){S={...S,...s};
+let S={data:null,all:{},cur:null,me:null,map:{},who:0,day:0},book=null,hit=[],at=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.map){S={...S,...s};delete S.picks;delete S.show;
  // 예전 버전은 한 달만 저장했다
  if(!s.all&&s.data){S.cur=keyOf(s.data);S.all={[S.cur]:s.data};S.me=s.data.people[s.who]?.name}
  S.data=S.all[S.cur]||null}}catch{}
@@ -437,24 +436,26 @@ function draw(){const t=T();S.who=Math.min(S.who,t.people.length-1);S.day=Math.m
  $('list').innerHTML=t.days.map((x,i)=>{const k=me.codes[i];return`<div><b>${x.d}일${x.w?` (${esc(x.w)})`:''}</b><span class="tag ${cls(k)}">${k===BLANK&&cls(k)==='X'?'–':esc(txt(k))}</span><span>${esc(mates(i).map(p=>p.name).join(', '))||'<span class="soft">없음</span>'}</span></div>`}).join('');
  const n={};t.people.forEach(p=>p.codes.forEach(k=>n[k]=(n[k]||0)+1));
  $('codes').innerHTML=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<label><span><b>${esc(k)}</b> <span class="soft">${v}회</span></span><select data-c="${esc(k)}">${Object.entries(LABEL).map(([a,b])=>`<option value="${a}"${cls(k)===a?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
-// 겹치는 근무 찾기 화면. 고른 사람은 이름으로 기억해서 달을 옮겨도 이어진다
-const SHOW={all:['전체',()=>true],work:['OFF 제외',k=>k!=='OFF'],D:['D만',k=>k==='D'],E:['E만',k=>k==='E'],N:['N만',k=>k==='N'],OFF:['OFF만',k=>k==='OFF'],X:['기타만',k=>k==='X']};
-function both(now=todayIn(T())){const t=T(),on=t.people.filter(p=>S.picks.includes(p.name)),gone=S.picks.filter(n=>!t.people.some(p=>p.name===n));
- $('pclear').hidden=!S.picks.length;
+// 겹치는 근무 찾기 화면. 들어올 때마다 고른 사람과 보기를 비운다. 달을 옮길 때는 이름으로 이어진다
+// kindOn: 빈 것은 전체, 'work'는 OFF 제외, 나머지는 고른 근무들
+let picks=[],kindOn=new Set;const KIND=['D','E','N','OFF','X'],kinds=()=>kindOn.size?kindOn.has('work')?KIND.filter(k=>k!=='OFF'):[...kindOn]:KIND;
+function both(now=todayIn(T())){const t=T(),on=t.people.filter(p=>picks.includes(p.name)),gone=picks.filter(n=>!t.people.some(p=>p.name===n));
+ $('pclear').hidden=!picks.length;
  $('picks').innerHTML=t.people.map((p,i)=>`<button data-i="${i}" aria-pressed="${on.includes(p)}">${esc(p.name)}</button>`).join('');
  const miss=gone.length?`<p class="soft">${esc(gone.join(', '))} 님은 ${ymOf(t)} 근무표에 없어 빼고 찾습니다.</p>`:'';
  if(on.length<2){$('both').innerHTML=miss+`<p class="soft">${on.length?`<b>${esc(on[0].name)}</b> 님을 골랐습니다. 한 명 더 고르세요.`:'두 명 이상 고르면 여기에 결과가 나옵니다.'}</p>`;return}
  const days=t.days.map((d,i)=>({d,i,c:on[0].codes[i]})).filter(x=>!(x.c===BLANK&&cls(x.c)==='X')&&on.every(p=>key(p.codes[x.i])===key(x.c)));
- const at=SHOW[S.show]?S.show:'all',of=k=>days.filter(x=>SHOW[k][1](cls(x.c))),hits=of(at);
- $('both').innerHTML=miss+`<div class="show" role="group" aria-label="근무 골라 보기">${Object.keys(SHOW).filter(k=>k!=='X'||at==='X'||of('X').length).map(k=>`<button data-k="${k}" aria-pressed="${k===at}">${SHOW[k][0]} <small>${of(k).length}</small></button>`).join('')}</div>
- <p class="sum" role="status">${on.length}명 모두 ${at==='all'?'같은 근무인 날':at==='work'?'같은 근무인 날(OFF 제외)':at==='X'?'같은 기타 근무인 날':at+'인 날'} <b>${hits.length}일</b></p><p class="soft">${esc(on.map(p=>p.name).join(', '))}</p>`+
+ const of=k=>days.filter(x=>k.includes(cls(x.c))),hits=of(kinds());
+ const chip=(k,label,n,on)=>`<button data-k="${k}" aria-pressed="${on}">${label} <small>${n}</small></button>`;
+ $('both').innerHTML=miss+`<div class="show" role="group" aria-label="근무 골라 보기">${chip('all','전체',days.length,!kindOn.size)}${chip('work','OFF 제외',of(['D','E','N','X']).length,kindOn.has('work'))}${KIND.filter(k=>k!=='X'||kindOn.has('X')||of(['X']).length).map(k=>chip(k,LABEL[k],of([k]).length,kindOn.has(k))).join('')}</div>
+ <p class="sum" role="status">${on.length}명 모두 같은 근무인 날${kindOn.has('work')?'(OFF 제외)':kindOn.size?`(${KIND.filter(k=>kindOn.has(k)).map(k=>LABEL[k]).join(', ')})`:''} <b>${hits.length}일</b></p><p class="soft">${esc(on.map(p=>p.name).join(', '))}</p>`+
   (hits.length?`<ul class="hits">${hits.map(x=>`<li${x.i===now?' class="now"':''}><span>${x.d.d}일${x.d.w?` (${esc(x.d.w)})`:''}${x.i===now?' 오늘':''}</span><b class="tag ${cls(x.c)}">${esc(txt(x.c))}</b></li>`).join('')}</ul>`:`<p class="soft none">${days.length?'이 근무로 겹치는 날은 없습니다. ‘전체’를 누르면 다른 근무로 겹치는 날이 나옵니다.':'이 달에는 모두 겹치는 날이 없습니다.'}</p>`)}
-$('picks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=T().people[+b.dataset.i].name;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):[...S.picks,n];save();both();$('picks').querySelector(`[data-i="${b.dataset.i}"]`).focus({preventScroll:true})};
-$('both').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){S.show=k;save();both();$('both').querySelector(`[data-k="${k}"]`).focus({preventScroll:true})}};
-$('pclear').onclick=()=>{S.picks=[];save();both()};
+$('picks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=T().people[+b.dataset.i].name;picks=picks.includes(n)?picks.filter(x=>x!==n):[...picks,n];both();$('picks').querySelector(`[data-i="${b.dataset.i}"]`).focus({preventScroll:true})};
+$('both').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){if(k==='all')kindOn.clear();else if(k==='work')kindOn=new Set(kindOn.has('work')?[]:['work']);else{kindOn.delete('work');kindOn.delete(k)||kindOn.add(k)}both();$('both').querySelector(`[data-k="${k}"]`).focus({preventScroll:true})}};
+$('pclear').onclick=()=>{picks=[];both()};
 // 주소 끝의 #together로 화면을 나눠서 휴대폰의 뒤로 가기로도 돌아온다
 let came=false,mainY=0;const inTeam=()=>location.hash==='#together';
-function view(){const on=inTeam();if(on===document.body.classList.contains('teamon'))return;if(on)mainY=scrollY;document.body.classList.toggle('teamon',on);scrollTo(0,on?0:mainY);if(!on)came=false;$(on?'tback':'goteam').focus({preventScroll:true})}
+function view(){const on=inTeam();if(on===document.body.classList.contains('teamon'))return;if(on){mainY=scrollY;picks=[];kindOn.clear();both()}document.body.classList.toggle('teamon',on);scrollTo(0,on?0:mainY);if(!on)came=false;$(on?'tback':'goteam').focus({preventScroll:true})}
 function leaveTeam(){if(!inTeam())return false;if(came)history.back();else{history.replaceState(null,'',location.pathname+location.search);view()}return true}
 $('goteam').onclick=()=>{came=true};$('tback').onclick=leaveTeam;addEventListener('hashchange',view);
 let F={who:S.who,day:S.day}; // 고치는 칸의 선택. 위에서 사람이나 날짜를 고르면 따라간다
@@ -466,7 +467,7 @@ function fix(){const t=T();F.who=Math.min(F.who,t.people.length-1);F.day=Math.mi
 $('fixday').onchange=e=>{F.day=+e.target.value;$('fixd').textContent='';fix()};
 $('fixwho').onchange=e=>{F.who=+e.target.value;$('fixd').textContent='';fix()};
 $('fixc').onchange=e=>{if(!S.data)return;const p=S.data.people[F.who],old=p.codes[F.day];p.codes[F.day]=e.target.value;go({});$('fixd').textContent=`${p.name} 님 ${S.data.days[F.day].d}일 근무를 ${old}에서 ${e.target.value}(으)로 바꿨습니다.`};
-$('fixn').onchange=e=>{const v=e.target.value.trim();if(!S.data)return;const p=S.data.people[F.who],old=p.name;if(!v||v===old)return fix();if(F.who===S.who)S.me=v;S.picks=S.picks.map(n=>n===old?v:n);p.name=v;relearn(p.f,old,v);go({});$('fixd').textContent=`${old} 님의 이름을 ${v}(으)로 바꿨습니다.`};
+$('fixn').onchange=e=>{const v=e.target.value.trim();if(!S.data)return;const p=S.data.people[F.who],old=p.name;if(!v||v===old)return fix();if(F.who===S.who)S.me=v;p.name=v;relearn(p.f,old,v);go({});$('fixd').textContent=`${old} 님의 이름을 ${v}(으)로 바꿨습니다.`};
 const go=o=>{Object.assign(S,o);if('who'in o||'day'in o){F={who:S.who,day:S.day};$('fixd').textContent=''}save();draw()};
 $('cal').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i;go({day:i});$('cal').querySelector(`[data-i="${i}"]`).focus()}};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=T().days.length;
