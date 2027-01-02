@@ -4,6 +4,7 @@
 
 - 사진과 근무표는 휴대폰 안에서만 읽고 저장합니다. 서버로 보내지 않습니다.
 - 아이폰: Safari로 열고 공유 버튼, ‘홈 화면에 추가’를 누릅니다.
+- 안드로이드: [설치 페이지](https://yeobae.github.io/duty/apk/)에서 최신 APK와 이전 버전을 받습니다. 바뀐 내용도 버전마다 적혀 있습니다.
 - **이 저장소에 근무표 사진이나 직원 이름을 올리지 마세요.** 누구나 볼 수 있습니다.
 
 사용한 공개 도구: Tesseract.js, tesseract.js-core, SheetJS (Apache License 2.0), Tesseract 한국어 데이터 (패키지 표기 MIT)
