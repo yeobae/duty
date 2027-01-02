@@ -29,6 +29,9 @@ button,.file,select{cursor:pointer}
 #opts button{display:block;width:100%;text-align:start;border:0;border-radius:0;background:none}#opts button:hover,#opts .on{background:var(--field)}
 #msg{margin-top:12px;font-weight:600}#msg:empty{display:none}
 .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-top:0}
+.ch{margin-top:0}.ch h2{margin:0}#pclear{font-size:15px;padding-block:6px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin:12px 0 16px}.picks button{padding:10px 4px;font-weight:700;text-align:center}.picks [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{font-size:19px;margin-top:2px}.hits{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.hits li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-weight:700}.hits .tag{min-width:46px}.hits .now{outline:3px solid var(--ink)}
 .inf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}#clear{flex:none;font-size:15px}
 .mon{display:flex;align-items:center;gap:10px;margin-bottom:10px}.mon h2{margin:0;font-size:20px;min-width:7.2em;text-align:center}.mon button:disabled{opacity:.3}#tod{margin-left:auto;font-weight:700}
 .cal em{font-style:normal;font-weight:800;background:var(--ink);color:var(--bg);border-radius:99px;padding:2px 8px}
@@ -79,6 +82,9 @@ button,.file,select{cursor:pointer}
 </header>
 <main>
  <div class="two"><div><div class="mon"><button id="mprev" aria-label="이전 달">◀</button><h2 id="ym"></h2><button id="mnext" aria-label="다음 달">▶</button><button id="tod">오늘</button></div><div id="cal" class="cal"></div></div><div id="panel" aria-live="polite"></div></div>
+ <section><div class="inf ch"><h2>겹치는 근무 찾기</h2><button id="pclear" hidden>선택 해제</button></div>
+ <p class="soft">이름을 두 명 이상 누르면, 모두 같은 근무인 날을 보여 줍니다.</p>
+ <div id="picks" class="picks"></div><div id="both" role="status"></div></section>
  <section><h2 id="lh"></h2><div id="list" class="list"></div></section>
  <section><h2>잘못 읽은 곳 고치기</h2><p class="soft">날짜와 이름을 고르고 맞는 근무로 바꾸세요. 그 사람의 그날 근무만 바뀝니다.</p>
  <div class="fix"><label>날짜<select id="fixday"></select></label><label>이름<select id="fixwho"></select></label><label>근무<select id="fixc"></select></label></div>
@@ -387,7 +393,7 @@ const SAME=.012,BUILTIN=[["D",1,"99999999941099933368972099900047993099900006996
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const KEY='shiftmate-1',LABEL={D:'D',E:'E',N:'N',OFF:'OFF',X:'기타'};
-let S={data:null,all:{},cur:null,me:null,map:{},who:0,day:0},book=null,hit=[],at=0;
+let S={data:null,all:{},cur:null,me:null,picks:[],map:{},who:0,day:0},book=null,hit=[],at=0;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.map){S={...S,...s};
  // 예전 버전은 한 달만 저장했다
  if(!s.all&&s.data){S.cur=keyOf(s.data);S.all={[S.cur]:s.data};S.me=s.data.people[s.who]?.name}
@@ -409,7 +415,7 @@ const cls=c=>S.map[c]||classify(c),key=c=>{const k=cls(c);return k==='X'?'X:'+c:
 const mates=i=>{const t=T(),c=t.people[S.who].codes[i];if(c===BLANK&&cls(c)==='X')return[];return t.people.filter((p,j)=>j!==S.who&&key(p.codes[i])===key(c))};
 function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,data:undefined}))}catch{$('msg').textContent='저장 공간이 부족해 앱을 닫으면 근무표가 사라집니다.'}}
 function draw(){const t=T();S.who=Math.min(S.who,t.people.length-1);S.day=Math.min(S.day,t.days.length-1);
- fix();const me=t.people[S.who],c=me.codes[S.day],d=t.days[S.day],ms=mates(S.day);
+ fix();both(todayIn(t));const me=t.people[S.who],c=me.codes[S.day],d=t.days[S.day],ms=mates(S.day);
  if(document.activeElement!==$('q'))$('q').value=me.name;
  $('info').textContent=(t.sample?'올린 근무표가 없어 가상의 예시를 보여 줍니다. 근무표를 올리면 바뀝니다. ':t.file+' · ')+(t.y&&t.m?`${t.y}년 ${t.m}월 · `:t.m?`${t.m}월 · `:'')+`${t.people.length}명`;
  $('clear').hidden=!S.data;$('clear').textContent=t.m?`${t.m}월 지우기`:'지우기';$('clear').setAttribute('aria-label',`${ymOf(t)} 근무표 지우기`);
@@ -425,6 +431,18 @@ function draw(){const t=T();S.who=Math.min(S.who,t.people.length-1);S.day=Math.m
  $('list').innerHTML=t.days.map((x,i)=>{const k=me.codes[i];return`<div><b>${x.d}일${x.w?` (${esc(x.w)})`:''}</b><span class="tag ${cls(k)}">${k===BLANK&&cls(k)==='X'?'–':esc(txt(k))}</span><span>${esc(mates(i).map(p=>p.name).join(', '))||'<span class="soft">없음</span>'}</span></div>`}).join('');
  const n={};t.people.forEach(p=>p.codes.forEach(k=>n[k]=(n[k]||0)+1));
  $('codes').innerHTML=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<label><span><b>${esc(k)}</b> <span class="soft">${v}회</span></span><select data-c="${esc(k)}">${Object.entries(LABEL).map(([a,b])=>`<option value="${a}"${cls(k)===a?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
+// 겹치는 근무: 고른 사람은 이름으로 기억해서 달을 옮겨도 이어진다
+function both(now){const t=T(),on=t.people.filter(p=>S.picks.includes(p.name)),gone=S.picks.filter(n=>!t.people.some(p=>p.name===n));
+ $('pclear').hidden=!S.picks.length;
+ $('picks').innerHTML=t.people.map((p,i)=>`<button data-i="${i}" aria-pressed="${on.includes(p)}">${esc(p.name)}</button>`).join('');
+ const miss=gone.length?`<p class="soft">${esc(gone.join(', '))} 님은 ${ymOf(t)} 근무표에 없어 빼고 찾습니다.</p>`:'';
+ if(on.length<2){$('both').innerHTML=miss+(on.length?`<p><b>${esc(on[0].name)}</b> 님을 골랐습니다. 한 명 더 고르세요.</p>`:'');return}
+ const days=t.days.map((d,i)=>({d,i,c:on[0].codes[i]})).filter(x=>!(x.c===BLANK&&cls(x.c)==='X')&&on.every(p=>key(p.codes[x.i])===key(x.c)));
+ const n={};days.forEach(x=>n[txt(x.c)]=(n[txt(x.c)]||0)+1);
+ $('both').innerHTML=miss+`<p><b>${esc(on.map(p=>p.name).join(', '))}</b></p><p class="sum">${ymOf(t)}, ${on.length}명 모두 같은 근무인 날 <b>${days.length}일</b></p>`+
+  (days.length?`<p class="soft">${Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} ${v}일`).join(' · ')}</p><ul class="hits">${days.map(x=>`<li${x.i===now?' class="now"':''}><span>${x.d.d}일${x.d.w?` (${esc(x.d.w)})`:''}${x.i===now?' 오늘':''}</span><b class="tag ${cls(x.c)}">${esc(txt(x.c))}</b></li>`).join('')}</ul>`:'<p class="soft">이 달에는 모두 겹치는 날이 없습니다.</p>')}
+$('picks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=T().people[+b.dataset.i].name;S.picks=S.picks.includes(n)?S.picks.filter(x=>x!==n):[...S.picks,n];save();both(todayIn(T()));$('picks').querySelector(`[data-i="${b.dataset.i}"]`).focus({preventScroll:true})};
+$('pclear').onclick=()=>{S.picks=[];save();both(todayIn(T()))};
 let F={who:S.who,day:S.day}; // 고치는 칸의 선택. 위에서 사람이나 날짜를 고르면 따라간다
 function fix(){const t=T();F.who=Math.min(F.who,t.people.length-1);F.day=Math.min(F.day,t.days.length-1);const me=t.people[F.who];
  $('fixday').innerHTML=t.days.map((d,i)=>`<option value="${i}"${i===F.day?' selected':''}>${d.d}일${d.w?` (${esc(d.w)})`:''}</option>`).join('');
@@ -434,7 +452,7 @@ function fix(){const t=T();F.who=Math.min(F.who,t.people.length-1);F.day=Math.mi
 $('fixday').onchange=e=>{F.day=+e.target.value;$('fixd').textContent='';fix()};
 $('fixwho').onchange=e=>{F.who=+e.target.value;$('fixd').textContent='';fix()};
 $('fixc').onchange=e=>{if(!S.data)return;const p=S.data.people[F.who],old=p.codes[F.day];p.codes[F.day]=e.target.value;go({});$('fixd').textContent=`${p.name} 님 ${S.data.days[F.day].d}일 근무를 ${old}에서 ${e.target.value}(으)로 바꿨습니다.`};
-$('fixn').onchange=e=>{const v=e.target.value.trim();if(!S.data)return;const p=S.data.people[F.who],old=p.name;if(!v||v===old)return fix();if(F.who===S.who)S.me=v;p.name=v;relearn(p.f,old,v);go({});$('fixd').textContent=`${old} 님의 이름을 ${v}(으)로 바꿨습니다.`};
+$('fixn').onchange=e=>{const v=e.target.value.trim();if(!S.data)return;const p=S.data.people[F.who],old=p.name;if(!v||v===old)return fix();if(F.who===S.who)S.me=v;S.picks=S.picks.map(n=>n===old?v:n);p.name=v;relearn(p.f,old,v);go({});$('fixd').textContent=`${old} 님의 이름을 ${v}(으)로 바꿨습니다.`};
 const go=o=>{Object.assign(S,o);if('who'in o||'day'in o){F={who:S.who,day:S.day};$('fixd').textContent=''}save();draw()};
 $('cal').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i;go({day:i});$('cal').querySelector(`[data-i="${i}"]`).focus()}};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=T().days.length;
